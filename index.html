@@ -1,0 +1,2942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Category & Secret Santa Draw</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">Are you sure?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition-colors cursor-pointer">
+                    Continue
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paste Link / Code Modal (works even when app is opened locally or in preview) -->
+    <div id="paste-link-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <h3 id="paste-modal-title" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-link text-indigo-600"></i>
+                    <span>Open Invite Link / Code</span>
+                </h3>
+                <button onclick="closeModal('paste-link-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p id="paste-modal-desc" class="text-xs text-slate-600 mb-3 leading-relaxed">
+                Paste the full link (<code>...#group=...</code> or <code>...#secret=...</code>) you received:
+            </p>
+            <textarea id="paste-link-input" rows="3" placeholder="https://...#group=..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none text-xs font-mono mb-4"></textarea>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeModal('paste-link-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">
+                    Cancel
+                </button>
+                <button onclick="openPastedInviteLink()" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">
+                    Open Draw
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Template Modal -->
+    <div id="email-template-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <h3 id="tpl-modal-title" class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-envelope-open-text text-indigo-600"></i>
+                    <span>Email Message Template</span>
+                </h3>
+                <button onclick="closeModal('email-template-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label id="tpl-subject-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Email Subject</label>
+                    <input type="text" id="email-subject-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition-all">
+                </div>
+                <div>
+                    <label id="tpl-body-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Message Body</label>
+                    <textarea id="email-body-input" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition-all leading-relaxed"></textarea>
+                    <p id="tpl-vars-hint" class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                        Tags: <span class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono">{name}</span>,
+                        <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-mono">{category}</span>,
+                        <span class="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-mono">{link}</span>,
+                        <span class="bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded font-mono">{event}</span>,
+                        <span class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-mono">{date}</span>,
+                        <span class="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-mono">{budget}</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+                <button id="tpl-reset-btn" onclick="resetEmailTemplate()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 transition-colors mr-auto cursor-pointer">
+                    Reset Default
+                </button>
+                <button id="tpl-save-btn" onclick="saveEmailTemplate()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Locked EmailJS Info & Test Modal -->
+    <div id="emailjs-settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 my-8">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                        <i class="fa-solid fa-lock text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 id="ejs-modal-title" class="text-lg font-extrabold text-slate-900">Auto Email (EmailJS Locked)</h3>
+                        <p id="ejs-modal-subtitle" class="text-xs text-slate-500">Pre-configured credentials locked inside the application</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('emailjs-settings-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Service ID</span>
+                    <span id="ejs-locked-service" class="text-xs font-mono font-bold text-slate-800 break-all">service_tl44qhh</span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Template ID</span>
+                    <span id="ejs-locked-template" class="text-xs font-mono font-bold text-slate-800 break-all">template_xealj2o</span>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Public Key</span>
+                    <span id="ejs-locked-pubkey" class="text-xs font-mono font-bold text-slate-800 break-all">pDSsmmaHHxN5NKW6w</span>
+                </div>
+            </div>
+
+            <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3.5 mb-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <input type="email" id="ejs-test-email" placeholder="Test recipient email..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-500">
+                <button id="ejs-test-btn" onclick="sendTestEmailJS()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-vial"></i>
+                    <span id="ejs-test-btn-label">Send Test Email</span>
+                </button>
+            </div>
+
+            <div class="flex justify-end pt-3 border-t border-slate-100">
+                <button id="ejs-close-btn" onclick="closeModal('emailjs-settings-modal')" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch EmailJS Progress Modal -->
+    <div id="batch-progress-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-paper-plane text-emerald-600"></i>
+                    <span id="batch-progress-title">Sending Emails...</span>
+                </h3>
+                <span id="batch-progress-counter" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">0 / 0</span>
+            </div>
+
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-4 border border-slate-200/70">
+                <div id="batch-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div id="batch-progress-list" class="max-h-64 overflow-y-auto border border-slate-100 rounded-xl p-2.5 bg-slate-50 space-y-1.5 text-xs mb-5"></div>
+
+            <div class="flex justify-end gap-2">
+                <button id="batch-cancel-btn" onclick="cancelBatchSending()" class="px-4 py-2 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer">
+                    Stop
+                </button>
+                <button id="batch-done-btn" onclick="closeModal('batch-progress-modal')" class="hidden px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin PIN Modal -->
+    <div id="pin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-lock text-xl"></i>
+            </div>
+            <h3 id="pin-modal-title" class="text-lg font-extrabold text-slate-900">Admin PIN</h3>
+            <p id="pin-modal-desc" class="text-xs text-slate-500 mt-1 mb-5">Enter 4-digit PIN</p>
+
+            <input type="password" id="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••"
+                onkeydown="if(event.key==='Enter') submitPinModal()"
+                class="w-40 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none mb-5">
+
+            <div class="flex gap-2.5">
+                <button id="pin-cancel-btn" onclick="closeModal('pin-modal')" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <button id="pin-remove-btn" onclick="removeAdminPin()" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer">
+                    Disable
+                </button>
+                <button id="pin-submit-btn" onclick="submitPinModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kiosk Individual Reveal Modal -->
+    <div id="reveal-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-600 via-purple-500 to-emerald-500"></div>
+
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-envelope-circle-check text-2xl"></i>
+            </div>
+            <p id="reveal-for-label" class="text-xs font-bold uppercase tracking-wider text-slate-400">Private Result For</p>
+            <h3 id="reveal-participant-name" class="text-lg font-extrabold text-slate-900 mt-0.5 break-all">user@example.com</h3>
+
+            <div class="my-6 p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-emerald-50 border-2 border-indigo-200/80 shadow-inner">
+                <span id="reveal-cat-caption" class="block text-xs font-semibold text-indigo-600 mb-1.5">Your assigned category is:</span>
+                <div id="reveal-category-text" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                    Category
+                </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 mb-6 text-left flex items-start gap-2.5">
+                <i class="fa-solid fa-eye-slash text-amber-600 mt-0.5 text-sm"></i>
+                <p id="reveal-warning-text" class="text-xs text-amber-800 leading-relaxed">
+                    <strong>Important:</strong> Press the button below to lock and hide your result before the next person uses this screen.
+                </p>
+            </div>
+
+            <button onclick="closeAndLockReveal()" class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-lock"></i>
+                <span id="reveal-lock-btn-label">Close & Hide</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+                    <i class="fa-solid fa-shuffle text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="app-main-title" class="text-base sm:text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-emerald-600 leading-tight truncate">
+                        Secret Category Draw
+                    </h1>
+                    <p id="app-main-subtitle" class="text-xs text-slate-500 hidden sm:block truncate">1-to-1 or multiple draw & private results</p>
+                </div>
+            </div>
+
+            <!-- Language Switcher + Mode Switcher + Actions -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80" title="Language / Γλώσσα">
+                    <button type="button" id="lang-en-btn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer">
+                        EN
+                    </button>
+                    <button type="button" id="lang-el-btn" onclick="setLanguage('el')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                        EL
+                    </button>
+                </div>
+
+                <div id="header-actions" class="flex items-center gap-1.5 sm:gap-2">
+                    <div class="hidden md:flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                        <button id="nav-admin-btn" onclick="requestSwitchToAdmin()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-shield-halved"></i> <span id="nav-admin-label">Admin</span>
+                        </button>
+                        <button id="nav-kiosk-btn" onclick="switchToKioskMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-user-secret text-emerald-600"></i> <span id="nav-kiosk-label">Participant</span>
+                        </button>
+                    </div>
+
+                    <button onclick="openModal('paste-link-modal')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all flex items-center gap-1.5 cursor-pointer" title="Paste Invite Link">
+                        <i class="fa-solid fa-link"></i>
+                        <span id="open-link-btn-label" class="hidden xl:inline">Open Link</span>
+                    </button>
+                    <button id="emailjs-header-btn" onclick="openEmailJSSettingsModal()" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-paper-plane text-emerald-600"></i>
+                        <span id="emailjs-status-label" class="hidden xl:inline">Auto Email (Locked)</span>
+                    </button>
+                    <button id="pin-settings-btn" onclick="openPinModal('set')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-amber-700 hover:bg-amber-50 border border-slate-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-key text-amber-500"></i>
+                        <span id="pin-status-label" class="hidden xl:inline">Set PIN</span>
+                    </button>
+                    <button onclick="openModal('email-template-modal')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                        <span id="template-btn-label" class="hidden xl:inline">Email Template</span>
+                    </button>
+                    <button onclick="confirmClearAll()" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200/80 transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span id="reset-btn-label" class="hidden xl:inline">Reset</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Mode Switcher Bar -->
+        <div id="mobile-mode-bar" class="md:hidden bg-slate-100 px-4 py-2 border-t border-slate-200/80 flex gap-2">
+            <button id="mob-admin-btn" onclick="requestSwitchToAdmin()" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-shield-halved"></i> <span id="mob-admin-label">Admin</span>
+            </button>
+            <button id="mob-kiosk-btn" onclick="switchToKioskMode()" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-user-secret text-emerald-600"></i> <span id="mob-kiosk-label">Participant</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- VIEW A: PARTICIPANT (KIOSK MODE & SECRET LINK) -->
+        <div id="participant-view" class="hidden max-w-xl mx-auto my-4 sm:my-10">
+
+            <!-- Sub-view 0: Group Claim Link (#group=...) -->
+            <div id="group-claim-card" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-10">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-sleigh text-2xl"></i>
+                    </div>
+                    <span id="group-claim-badge" class="inline-block px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-2">
+                        Secret Santa Group
+                    </span>
+                    <h2 id="group-claim-event-title" class="text-2xl font-extrabold text-slate-900">Secret Santa</h2>
+                    <p id="group-claim-meta" class="text-xs text-slate-500 mt-1"></p>
+                    <p id="group-claim-desc" class="text-sm text-slate-600 mt-3 leading-relaxed">
+                        Select your name from the list and enter your email address to reveal who you are Secret Santa for!
+                    </p>
+                </div>
+
+                <div id="group-claim-form" class="space-y-4">
+                    <div>
+                        <label id="group-claim-name-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Select Your Name *</label>
+                        <select id="group-claim-select" class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base bg-white transition-all"></select>
+                    </div>
+                    <div>
+                        <label id="group-claim-email-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email *</label>
+                        <input type="email" id="group-claim-email-input" onkeydown="if(event.key==='Enter') claimFromGroupLink()" placeholder="name@example.com" class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base transition-all">
+                    </div>
+                    <button type="button" onclick="claimFromGroupLink()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-700 hover:to-indigo-700 text-white font-extrabold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-gift"></i>
+                        <span id="group-claim-btn-label">Reveal My Secret Santa Match</span>
+                    </button>
+                </div>
+
+                <div id="group-claim-result-box" class="hidden space-y-5 text-center mt-2">
+                    <div class="p-6 rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 border-2 border-rose-200">
+                        <span id="group-claim-for-label" class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-1">You Are Secret Santa For</span>
+                        <div id="group-claim-match-text" class="text-2xl sm:text-3xl font-black text-slate-900"></div>
+                    </div>
+                    <p id="group-claim-email-sent-note" class="text-xs text-emerald-700 font-medium hidden"></p>
+                    <button type="button" onclick="resetGroupClaimCard()" class="w-full py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-eye-slash"></i>
+                        <span id="group-claim-hide-label">Hide & Lock</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-view 1: Private URL Hash (#secret=...) -->
+            <div id="secret-link-card" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-10 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-user-shield text-2xl"></i>
+                </div>
+                <span id="link-badge-text" class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+                    Private Draw Envelope
+                </span>
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-2"><span id="link-hello-prefix">Hello,</span> <span id="link-part-name" class="text-indigo-600">Participant</span>!</h2>
+                <p id="link-desc-text" class="text-sm text-slate-500 mb-8 leading-relaxed">
+                    Your result is locked so nobody else can see it on your screen. Press the button below when you are ready to reveal it.
+                </p>
+
+                <div id="link-hidden-box" class="mb-6">
+                    <button onclick="revealFromSecretLink()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-700 hover:to-emerald-600 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                        <i class="fa-solid fa-eye"></i>
+                        <span id="link-reveal-btn-label">Reveal My Result</span>
+                    </button>
+                </div>
+
+                <div id="link-revealed-box" class="hidden space-y-5">
+                    <div class="p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-emerald-50 border-2 border-indigo-200">
+                        <span id="link-your-cat-label" class="block text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">Your Result</span>
+                        <div id="link-category-result" class="text-2xl sm:text-3xl font-black text-slate-900"></div>
+                    </div>
+                    <button onclick="hideFromSecretLink()" class="w-full py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-eye-slash"></i>
+                        <span id="link-hide-btn-label">Hide Again</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-view 2: Kiosk Self-Service -->
+            <div id="kiosk-self-service-card" class="bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-10">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-user-secret text-2xl"></i>
+                    </div>
+                    <h2 id="kiosk-title" class="text-2xl font-extrabold text-slate-900">Private Participant Check</h2>
+                    <p id="kiosk-desc" class="text-sm text-slate-500 mt-1.5">
+                        Enter your <strong>email</strong> to see only your assigned result.
+                    </p>
+                </div>
+
+                <div id="kiosk-no-draw-warning" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center text-sm text-amber-800 mb-6">
+                    <i class="fa-solid fa-clock mr-1.5"></i> <span id="kiosk-no-draw-text">No draw has been performed yet.</span>
+                </div>
+
+                <div id="kiosk-form-area" class="space-y-4">
+                    <div>
+                        <label id="kiosk-email-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email or Name</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="kiosk-email-input" list="kiosk-emails-datalist"
+                                onkeydown="if(event.key==='Enter') checkKioskParticipant()"
+                                placeholder="name@example.com"
+                                class="w-full pl-11 pr-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-base transition-all">
+                            <datalist id="kiosk-emails-datalist"></datalist>
+                        </div>
+                    </div>
+
+                    <button onclick="checkKioskParticipant()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        <span id="kiosk-check-btn-label">Show My Result</span>
+                    </button>
+                </div>
+
+                <div id="kiosk-progress-footer" class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span id="kiosk-viewed-label">Viewed so far:</span>
+                    <span id="kiosk-viewed-counter" class="font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">0 / 0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW B: ADMIN VIEW -->
+        <div id="admin-view">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+
+                <!-- COLUMN 1: Categories OR Secret Santa Setup (5/12) -->
+                <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 to-transparent flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div id="cat-header-icon" class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                            <div>
+                                <h2 id="cat-section-title" class="font-bold text-slate-900">1. Categories</h2>
+                                <p id="cat-section-subtitle" class="text-xs text-slate-500">Configure categories & draw mode</p>
+                            </div>
+                        </div>
+                        <span id="categories-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
+                            0
+                        </span>
+                    </div>
+
+                    <div class="p-5 flex-1 flex flex-col gap-4">
+                        <!-- App Mode Switcher -->
+                        <div class="flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-50 to-rose-50 px-3.5 py-2.5 rounded-xl border border-indigo-200/70">
+                            <span id="app-mode-label" class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-gift text-rose-500"></i>
+                                <span>Mode</span>
+                            </span>
+                            <div class="inline-flex bg-white/90 p-1 rounded-lg border border-slate-200/80 shadow-2xs">
+                                <button type="button" id="app-mode-categories-btn" onclick="setAppMode('categories')" class="px-3 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white transition-all cursor-pointer">
+                                    Categories
+                                </button>
+                                <button type="button" id="app-mode-santa-btn" onclick="setAppMode('santa')" class="px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-sleigh text-rose-500"></i>
+                                    <span>Secret Santa</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- PANEL 1A: CATEGORY DRAW CONTROLS -->
+                        <div id="category-mode-panel" class="flex-1 flex flex-col gap-4">
+                            <div class="flex items-center justify-between gap-2 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/70">
+                                <span id="draw-mode-label" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-sliders text-indigo-600"></i>
+                                    <span>Draw Mode</span>
+                                </span>
+                                <div class="inline-flex bg-slate-200/70 p-1 rounded-lg">
+                                    <button type="button" id="mode-1to1-btn" onclick="setDrawMode('1to1')" class="px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer">
+                                        1-to-1
+                                    </button>
+                                    <button type="button" id="mode-multiple-btn" onclick="setDrawMode('multiple')" class="px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                                        Multiple
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                                <label id="auto-gen-label" class="block text-xs font-semibold text-slate-600 mb-2">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-500 mr-1"></i>
+                                    <span>Quick generate by number:</span>
+                                </label>
+                                <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                                    <input type="text" id="auto-cat-prefix" value="Category" class="w-full sm:w-1/2 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none bg-white">
+                                    <input type="number" id="auto-cat-count" min="1" max="200" value="5" class="w-20 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none bg-white text-center font-semibold">
+                                    <button id="auto-gen-btn" onclick="generateAutoCategories()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors whitespace-nowrap shadow-sm cursor-pointer">
+                                        Generate
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <input type="text" id="single-cat-input" onkeypress="if(event.key==='Enter') addSingleCategory()" placeholder="Category name (or comma-separated)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                <button onclick="addSingleCategory()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span id="add-cat-btn-label">Add</span>
+                                </button>
+                            </div>
+
+                            <div class="flex-1 min-h-[160px] max-h-[250px] overflow-y-auto border border-slate-100 rounded-xl p-2 bg-slate-50/50 space-y-1.5" id="categories-list"></div>
+
+                            <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 flex items-start gap-2.5">
+                                <i class="fa-solid fa-shield-halved text-indigo-600 mt-0.5 text-sm"></i>
+                                <div id="draw-mode-rule-text" class="text-xs text-slate-700 leading-relaxed">
+                                    <strong>Strict 1-to-1 Draw:</strong> No category is repeated. The number of categories must be <strong>at least equal</strong> to the number of participants.
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center text-xs text-slate-400 pt-1">
+                                <span id="cat-click-hint">Click any item to edit</span>
+                                <button id="clear-cat-btn" onclick="clearCategories()" class="text-rose-500 hover:text-rose-700 font-medium cursor-pointer">Clear categories</button>
+                            </div>
+                        </div>
+
+                        <!-- PANEL 1B: SECRET SANTA CONTROLS -->
+                        <div id="santa-mode-panel" class="hidden flex-1 flex-col gap-3.5">
+                            <div class="bg-rose-50/60 p-3.5 rounded-xl border border-rose-200/70 space-y-2.5">
+                                <label id="santa-org-heading" class="block text-xs font-bold text-rose-800">
+                                    <i class="fa-solid fa-crown text-amber-500 mr-1"></i>
+                                    1. Organizer Details
+                                </label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input type="text" id="santa-org-name" oninput="updateSantaSettings()" placeholder="Your name (Organizer)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-rose-500 outline-none bg-white">
+                                    <input type="email" id="santa-org-email" oninput="updateSantaSettings()" placeholder="Your email" class="px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-rose-500 outline-none bg-white">
+                                </div>
+                                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                                    <input type="checkbox" id="santa-include-org" onchange="toggleIncludeOrganizer()" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                    <span id="santa-include-org-label">Include me (the organizer) in the draw</span>
+                                </label>
+                            </div>
+
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-2.5">
+                                <label id="santa-event-heading" class="block text-xs font-bold text-slate-700">
+                                    <i class="fa-solid fa-calendar-check text-emerald-600 mr-1"></i>
+                                    2. Celebration Details & Budget
+                                </label>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="santa-group-name" oninput="updateSantaSettings()" placeholder="Group / Event name" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-indigo-500 outline-none bg-white">
+                                    <input type="date" id="santa-event-date" oninput="updateSantaSettings()" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-indigo-500 outline-none bg-white">
+                                    <input type="text" id="santa-budget" oninput="updateSantaSettings()" placeholder="Budget (e.g. 20€)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-indigo-500 outline-none bg-white">
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label id="santa-excl-heading" class="text-xs font-bold text-slate-700">
+                                        <i class="fa-solid fa-ban text-rose-500 mr-1"></i>
+                                        3. Exclusions (Optional)
+                                    </label>
+                                    <span id="santa-excl-count" class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">0</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                                    <select id="santa-excl-giver" class="sm:col-span-5 px-2.5 py-2 rounded-lg border border-slate-200 text-xs bg-white outline-none"></select>
+                                    <select id="santa-excl-receiver" class="sm:col-span-5 px-2.5 py-2 rounded-lg border border-slate-200 text-xs bg-white outline-none"></select>
+                                    <button type="button" onclick="addSantaExclusion()" class="sm:col-span-2 py-2 px-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
+                                        +
+                                    </button>
+                                </div>
+                                <div id="santa-exclusions-list" class="max-h-24 overflow-y-auto space-y-1"></div>
+                            </div>
+
+                            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/70 flex items-start gap-2.5">
+                                <i class="fa-solid fa-gift text-rose-600 mt-0.5 text-sm"></i>
+                                <div id="santa-rule-text" class="text-xs text-slate-700 leading-relaxed">
+                                    <strong>Secret Santa Rules:</strong> Nobody draws themselves, exclusions are respected, and each participant receives their match privately.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COLUMN 2: Participants (7/12) -->
+                <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-emerald-50/70 to-transparent flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div>
+                                <h2 id="part-section-title" class="font-bold text-slate-900">2. Participants (Email)</h2>
+                                <p id="part-section-subtitle" class="text-xs text-slate-500">Add individually or bulk paste a list</p>
+                            </div>
+                        </div>
+                        <span id="participants-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                            0
+                        </span>
+                    </div>
+
+                    <div class="p-5 flex-1 flex flex-col gap-4">
+                        <div class="flex p-1 bg-slate-100 rounded-xl w-fit">
+                            <button id="tab-single-btn" onclick="switchParticipantTab('single')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm transition-all cursor-pointer">
+                                <i class="fa-solid fa-user-plus mr-1 text-emerald-600"></i> <span id="tab-single-label">Single</span>
+                            </button>
+                            <button id="tab-bulk-btn" onclick="switchParticipantTab('bulk')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                                <i class="fa-solid fa-paste mr-1 text-indigo-600"></i> <span id="tab-bulk-label">Bulk Paste</span>
+                            </button>
+                        </div>
+
+                        <div id="panel-single-participant" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div class="sm:col-span-5">
+                                <input type="email" id="part-email-input" onkeypress="if(event.key==='Enter') addSingleParticipant()" placeholder="Email (required) *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition-all">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <input type="text" id="part-name-input" onkeypress="if(event.key==='Enter') addSingleParticipant()" placeholder="Name (optional)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition-all">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <button onclick="addSingleParticipant()" class="w-full h-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span id="add-part-btn-label">Add</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="panel-bulk-participant" class="hidden space-y-2.5">
+                            <textarea id="bulk-emails-textarea" rows="3" placeholder="Paste emails here (comma, space or newline separated)&#10;e.g.:&#10;alex@example.com, maria@example.com&#10;John Doe <john@example.com>" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition-all font-mono text-xs"></textarea>
+                            <div class="flex justify-between items-center">
+                                <span id="bulk-hint-text" class="text-xs text-slate-500">Auto-extracts names & emails, skips duplicates.</span>
+                                <button onclick="processBulkParticipants()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-file-import"></i> <span id="bulk-import-btn-label">Import List</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 min-h-[210px] max-h-[310px] overflow-y-auto border border-slate-100 rounded-xl p-2 bg-slate-50/50 space-y-1.5" id="participants-list"></div>
+
+                        <div class="flex justify-between items-center text-xs text-slate-400 pt-1">
+                            <span id="validation-hint">Ready for input</span>
+                            <button id="clear-part-btn" onclick="clearParticipants()" class="text-rose-500 hover:text-rose-700 font-medium cursor-pointer">Clear participants</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- DRAW BUTTON & VALIDATION -->
+            <div class="flex flex-col items-center justify-center my-6">
+                <div id="ratio-warning-banner" class="hidden mb-4 px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium flex flex-wrap items-center justify-center gap-3 max-w-2xl text-center">
+                    <div>
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                        <span id="ratio-warning-text">Missing categories!</span>
+                    </div>
+                    <button id="autofill-btn" onclick="autoFillMissingCategories()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer">
+                        + Auto-fill missing
+                    </button>
+                </div>
+
+                <button id="draw-btn" onclick="startDraw()" class="group relative inline-flex items-center justify-center gap-3 px-8 py-4 text-base sm:text-lg font-extrabold text-white rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-500 hover:from-indigo-700 hover:to-emerald-600 shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/35 transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer">
+                    <i class="fa-solid fa-dice text-xl group-hover:rotate-180 transition-transform duration-500"></i>
+                    <span id="draw-btn-text">Run Secret Draw</span>
+                </button>
+                <p id="draw-status-msg" class="text-xs text-slate-500 mt-2.5 text-center"></p>
+            </div>
+
+            <!-- SHUFFLE ANIMATION -->
+            <div id="draw-animation-overlay" class="hidden my-8 bg-white rounded-3xl shadow-lg border border-indigo-100 p-8 text-center max-w-2xl mx-auto relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-slate-100">
+                    <div id="draw-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-100" style="width: 0%"></div>
+                </div>
+                <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 animate-bounce">
+                    <i class="fa-solid fa-user-secret text-2xl"></i>
+                </div>
+                <h3 id="anim-title" class="text-xl font-extrabold text-slate-900 mb-2">Shuffling & Drawing...</h3>
+                <p id="anim-subtitle" class="text-sm text-slate-500 mb-6">Results stay hidden on screen for privacy</p>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-inner flex items-center justify-center gap-4 border border-slate-800">
+                    <i class="fa-solid fa-lock text-emerald-400 text-lg animate-pulse"></i>
+                    <span id="shuffle-status-text" class="font-mono text-sm sm:text-base text-slate-200">
+                        Shuffling...
+                    </span>
+                </div>
+            </div>
+
+            <!-- SECTION 3: RESULTS (HIDDEN BY DEFAULT) -->
+            <section id="results-section" class="hidden bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden transition-all">
+                <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-user-secret text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold flex flex-wrap items-center gap-2">
+                                <span id="results-title">Draw Results (Privacy Mode)</span>
+                                <span id="results-timestamp" class="text-xs font-normal text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full"></span>
+                            </h2>
+                            <p id="unassigned-cats-info" class="text-xs text-slate-300 mt-0.5">Results are hidden so they cannot be seen on screen.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="copy-group-link-btn" onclick="copyGroupClaimLink()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 border border-rose-400/40 text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-share-nodes"></i>
+                            <span id="copy-group-link-label">Group Claim Link</span>
+                        </button>
+                        <button onclick="startBatchEmailJSSend()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-emerald-500 hover:from-indigo-600 hover:to-emerald-600 text-white text-xs sm:text-sm font-extrabold transition-all flex items-center gap-1.5 shadow-md shadow-emerald-950/30 cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span id="send-all-btn-label">Send Email to All</span>
+                        </button>
+                        <button onclick="switchToKioskMode()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-display text-emerald-400"></i>
+                            <span>Kiosk</span>
+                        </button>
+                        <button id="toggle-reveal-all-btn" onclick="toggleAdminRevealAll()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>Reveal All</span>
+                        </button>
+                        <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 border border-white/10 cursor-pointer">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span class="hidden sm:inline">CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Shareable Link Banner (for easy copy/open) -->
+                <div id="shareable-link-banner" class="hidden bg-rose-50/90 border-b border-rose-200/80 px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <i class="fa-solid fa-link text-rose-600 shrink-0"></i>
+                        <input type="text" id="group-link-preview-input" readonly onclick="this.select()" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-700 outline-none">
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="copyGroupClaimLink()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+                            Copy Link
+                        </button>
+                        <button type="button" onclick="previewGroupClaimInApp()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">
+                            Open Link View
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200/80 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4 sm:px-6 w-12 text-center">#</th>
+                                <th id="th-participant" class="py-3.5 px-4 sm:px-6">Participant</th>
+                                <th id="th-category" class="py-3.5 px-4 sm:px-6">Assigned Result (Hidden)</th>
+                                <th id="th-status" class="py-3.5 px-4 sm:px-6">Status</th>
+                                <th id="th-actions" class="py-3.5 px-4 sm:px-6 text-right">Send / Secret Link</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div class="p-4 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-indigo-500"></i>
+                        <span id="results-footer-note">Each <strong>Secret Link</strong> opens a private page showing only that participant's result.</span>
+                    </div>
+                    <button id="results-edit-tpl-link" onclick="openModal('email-template-modal')" class="text-indigo-600 hover:underline font-medium shrink-0 cursor-pointer">
+                        Edit email message &rarr;
+                    </button>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/70 py-5 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <p id="footer-left">Data is stored locally in your browser (LocalStorage) for privacy.</p>
+            <p id="footer-right">Secret Category & Secret Santa Draw</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- STATE & LOCKED EMAILJS CONFIG ---
+        const STORAGE_KEY = 'klirwsi_katigoriwn_secret_v3';
+
+        const LOCKED_EMAILJS_CONFIG = Object.freeze({
+            serviceId: 'service_tl44qhh',
+            templateId: 'template_xealj2o',
+            publicKey: 'pDSsmmaHHxN5NKW6w'
+        });
+
+        const DEFAULT_EMAIL_TEMPLATES = {
+            en: {
+                subject: 'Draw Result - Your Assigned Category',
+                body: 'Hello {name},\n\nThe draw is complete! Your assigned category is:\n\n👉 {category}\n\n(You can also view it anytime via your private link: {link})'
+            },
+            el: {
+                subject: 'Αποτέλεσμα Κλήρωσης - Η κατηγορία που σου έτυχε',
+                body: 'Γεια σου {name},\n\nΟλοκληρώθηκε η κλήρωση! Η κατηγορία που σου έτυχε είναι:\n\n👉 {category}\n\n(Μπορείς επίσης να τη δεις ανά πάσα στιγμή στον ιδιωτικό σου σύνδεσμο: {link})'
+            }
+        };
+
+        const DEFAULT_SANTA_TEMPLATES = {
+            en: {
+                subject: '🎅 Secret Santa Draw - {event}',
+                body: 'Ho ho ho {name}!\n\nYou are invited to {event}!\nDate: {date} | Gift Budget: {budget}\n\n🎁 You are Secret Santa for:\n👉 {category}\n\n(View your private Secret Santa card anytime: {link})'
+            },
+            el: {
+                subject: '🎅 Κλήρωση Secret Santa - {event}',
+                body: 'Ho ho ho {name}!\n\nΣυμμετέχεις στο {event}!\nΗμερομηνία: {date} | Όριο Δώρου: {budget}\n\n🎁 Έγινες Secret Santa για:\n👉 {category}\n\n(Δες την ιδιωτική σου κάρτα ανά πάσα στιγμή: {link})'
+            }
+        };
+
+        let state = {
+            lang: 'en',              // Default: English ('en' | 'el')
+            appMode: 'categories',   // 'categories' | 'santa'
+            drawMode: '1to1',        // '1to1' | 'multiple'
+            categories: [],
+            participants: [],
+            results: [],
+            lastDrawTime: null,
+            emailTemplate: { ...DEFAULT_EMAIL_TEMPLATES.en },
+            adminPin: '',
+            emailJS: { ...LOCKED_EMAILJS_CONFIG },
+            santa: {
+                organizerName: '',
+                organizerEmail: '',
+                includeOrganizer: true,
+                groupName: 'Secret Santa 2026',
+                eventDate: '',
+                budget: '20€',
+                exclusions: []
+            }
+        };
+
+        let uiState = {
+            currentView: 'admin',
+            adminRevealAll: false,
+            pinModalMode: 'set',
+            activeRevealIndex: null,
+            secretLinkPayload: null,
+            groupClaimPayload: null,
+            batchCancelled: false
+        };
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyLanguageUI();
+
+            if (checkUrlForSecretLink()) {
+                return;
+            }
+            renderAll();
+        });
+
+        window.addEventListener('hashchange', () => {
+            checkUrlForSecretLink();
+        });
+
+        function initEmailJSClient() {
+            if (typeof emailjs !== 'undefined') {
+                try {
+                    emailjs.init({ publicKey: LOCKED_EMAILJS_CONFIG.publicKey });
+                } catch (e) {
+                    console.warn('EmailJS init warning:', e);
+                }
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const lang = parsed.lang === 'el' ? 'el' : 'en';
+                    const appMode = parsed.appMode === 'santa' ? 'santa' : 'categories';
+                    const drawMode = parsed.drawMode === 'multiple' ? 'multiple' : '1to1';
+                    const tplSet = appMode === 'santa' ? DEFAULT_SANTA_TEMPLATES : DEFAULT_EMAIL_TEMPLATES;
+                    state = {
+                        ...state,
+                        ...parsed,
+                        lang,
+                        appMode,
+                        drawMode,
+                        emailTemplate: parsed.emailTemplate || { ...tplSet[lang] },
+                        adminPin: parsed.adminPin || '',
+                        emailJS: { ...LOCKED_EMAILJS_CONFIG },
+                        santa: {
+                            organizerName: '',
+                            organizerEmail: '',
+                            includeOrganizer: true,
+                            groupName: 'Secret Santa 2026',
+                            eventDate: '',
+                            budget: '20€',
+                            exclusions: [],
+                            ...(parsed.santa || {})
+                        }
+                    };
+                } else {
+                    state.lang = 'en';
+                    state.appMode = 'categories';
+                    state.drawMode = '1to1';
+                    state.categories = ['Category 1', 'Category 2', 'Category 3'];
+                    state.participants = [];
+                    state.emailTemplate = { ...DEFAULT_EMAIL_TEMPLATES.en };
+                    state.emailJS = { ...LOCKED_EMAILJS_CONFIG };
+                }
+            } catch (e) {
+                console.error('LocalStorage load error:', e);
+            }
+            initEmailJSClient();
+        }
+
+        function saveState() {
+            state.emailJS = { ...LOCKED_EMAILJS_CONFIG };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('LocalStorage save error:', e);
+            }
+            updateDrawValidationMessage();
+            updatePinUiBadge();
+            updateEmailJSBadge();
+        }
+
+        // --- LANGUAGE & MODE UI ---
+        function applyLanguageUI() {
+            const isEn = state.lang === 'en';
+            const isSanta = state.appMode === 'santa';
+            document.documentElement.lang = isEn ? 'en' : 'el';
+            document.title = isSanta
+                ? (isEn ? 'Secret Santa Generator' : 'Κλήρωση Secret Santa')
+                : (isEn ? 'Secret Category Draw' : 'Μυστική Κλήρωση Κατηγοριών');
+
+            const enBtn = document.getElementById('lang-en-btn');
+            const elBtn = document.getElementById('lang-el-btn');
+            const activeLangCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer';
+            const inactiveLangCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+            enBtn.className = isEn ? activeLangCls : inactiveLangCls;
+            elBtn.className = !isEn ? activeLangCls : inactiveLangCls;
+
+            document.getElementById('app-main-title').textContent = isSanta
+                ? (isEn ? 'Secret Santa Generator' : 'Κλήρωση Secret Santa')
+                : (isEn ? 'Secret Category Draw' : 'Μυστική Κλήρωση Κατηγοριών');
+            document.getElementById('app-main-subtitle').textContent = isSanta
+                ? (isEn ? 'Draw names, set exclusions & gift budget' : 'Κλήρωση ονομάτων, εξαιρέσεις & όριο δώρου')
+                : (isEn ? '1-to-1 or multiple draw & private results' : '1-προς-1 ή πολλαπλή κλήρωση & μυστική προβολή');
+
+            document.getElementById('app-mode-label').innerHTML = `<i class="fa-solid fa-gift text-rose-500"></i><span>${isEn ? 'Mode' : 'Επιλογή'}</span>`;
+            const catModeBtn = document.getElementById('app-mode-categories-btn');
+            const santaModeBtn = document.getElementById('app-mode-santa-btn');
+            catModeBtn.textContent = isEn ? 'Categories' : 'Κατηγορίες';
+            santaModeBtn.innerHTML = `<i class="fa-solid fa-sleigh ${isSanta ? 'text-white' : 'text-rose-500'}"></i><span>Secret Santa</span>`;
+            catModeBtn.className = !isSanta
+                ? 'px-3 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white transition-all cursor-pointer'
+                : 'px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+            santaModeBtn.className = isSanta
+                ? 'px-3 py-1 rounded-md text-xs font-bold bg-rose-600 text-white transition-all cursor-pointer flex items-center gap-1'
+                : 'px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer flex items-center gap-1';
+
+            document.getElementById('category-mode-panel').classList.toggle('hidden', isSanta);
+            document.getElementById('category-mode-panel').classList.toggle('flex', !isSanta);
+            document.getElementById('santa-mode-panel').classList.toggle('hidden', !isSanta);
+            document.getElementById('santa-mode-panel').classList.toggle('flex', isSanta);
+            document.getElementById('categories-count-badge').classList.toggle('hidden', isSanta);
+
+            document.getElementById('nav-admin-label').textContent = isEn ? 'Admin' : 'Διαχειριστής';
+            document.getElementById('nav-kiosk-label').textContent = isEn ? 'Participant' : 'Συμμετέχων';
+            document.getElementById('mob-admin-label').textContent = isEn ? 'Admin' : 'Διαχειριστής';
+            document.getElementById('mob-kiosk-label').textContent = isEn ? 'Participant' : 'Συμμετέχων';
+            document.getElementById('open-link-btn-label').textContent = isEn ? 'Open Link' : 'Άνοιγμα Link';
+
+            document.getElementById('template-btn-label').textContent = isEn ? 'Email Template' : 'Πρότυπο Email';
+            document.getElementById('reset-btn-label').textContent = isEn ? 'Reset' : 'Επαναφορά';
+
+            document.getElementById('cat-section-title').textContent = isSanta
+                ? (isEn ? '1. Secret Santa Setup' : '1. Ρυθμίσεις Secret Santa')
+                : (isEn ? '1. Categories' : '1. Κατηγορίες');
+            document.getElementById('cat-section-subtitle').textContent = isSanta
+                ? (isEn ? 'Organizer, budget & exclusions' : 'Διοργανωτής, όριο δώρου & εξαιρέσεις')
+                : (isEn ? 'Configure categories & draw mode' : 'Ρύθμιση κατηγοριών & τρόπου κλήρωσης');
+
+            document.getElementById('santa-org-heading').innerHTML = `<i class="fa-solid fa-crown text-amber-500 mr-1"></i>${isEn ? '1. Organizer Details' : '1. Στοιχεία Διοργανωτή'}`;
+            document.getElementById('santa-org-name').placeholder = isEn ? 'Your name (Organizer)' : 'Το όνομά σας (Διοργανωτής)';
+            document.getElementById('santa-org-email').placeholder = isEn ? 'Your email' : 'Το email σας';
+            document.getElementById('santa-include-org-label').textContent = isEn ? 'Include me (the organizer) in the draw' : 'Συμπερίληψή μου (διοργανωτής) στην κλήρωση';
+            document.getElementById('santa-event-heading').innerHTML = `<i class="fa-solid fa-calendar-check text-emerald-600 mr-1"></i>${isEn ? '2. Celebration Details & Budget' : '2. Λεπτομέρειες Γιορτής & Όριο Δώρου'}`;
+            document.getElementById('santa-group-name').placeholder = isEn ? 'Group / Celebration name' : 'Όνομα Ομάδας / Εκδήλωσης';
+            document.getElementById('santa-budget').placeholder = isEn ? 'Budget (e.g. 20€)' : 'Όριο (π.χ. 20€)';
+            document.getElementById('santa-excl-heading').innerHTML = `<i class="fa-solid fa-ban text-rose-500 mr-1"></i>${isEn ? '3. Exclusions (Who cannot draw whom)' : '3. Εξαιρέσεις (Ποιος δεν τραβάει ποιον)'}`;
+            document.getElementById('santa-rule-text').innerHTML = isEn
+                ? '<strong>Secret Santa Rules:</strong> Nobody draws themselves, exclusions are respected, and each person receives their match privately.'
+                : '<strong>Κανόνες Secret Santa:</strong> Κανείς δεν τραβάει τον εαυτό του, τηρούνται οι εξαιρέσεις και ο καθένας βλέπει μυστικά το ταίρι του.';
+
+            document.getElementById('draw-mode-label').innerHTML = `<i class="fa-solid fa-sliders text-indigo-600"></i><span>${isEn ? 'Draw Mode' : 'Τρόπος Κλήρωσης'}</span>`;
+            const btn1to1 = document.getElementById('mode-1to1-btn');
+            const btnMult = document.getElementById('mode-multiple-btn');
+            btn1to1.textContent = isEn ? '1-to-1' : '1-προς-1';
+            btnMult.textContent = isEn ? 'Multiple' : 'Πολλαπλές';
+            const activeModeCls = 'px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer';
+            const inactiveModeCls = 'px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+            btn1to1.className = state.drawMode === '1to1' ? activeModeCls : inactiveModeCls;
+            btnMult.className = state.drawMode === 'multiple' ? activeModeCls : inactiveModeCls;
+
+            document.getElementById('auto-gen-label').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-indigo-500 mr-1"></i><span>${isEn ? 'Quick generate by number:' : 'Γρήγορη δημιουργία με αριθμό:'}</span>`;
+            document.getElementById('auto-gen-btn').textContent = isEn ? 'Generate' : 'Δημιουργία';
+            document.getElementById('single-cat-input').placeholder = isEn ? 'Category name (or comma-separated)...' : 'Όνομα κατηγορίας (ή πολλά με κόμμα)...';
+            document.getElementById('add-cat-btn-label').textContent = isEn ? 'Add' : 'Προσθήκη';
+            document.getElementById('cat-click-hint').textContent = isEn ? 'Click any item to edit' : 'Κλικ στο όνομα για επεξεργασία';
+            document.getElementById('clear-cat-btn').textContent = isEn ? 'Clear categories' : 'Καθαρισμός λίστας';
+
+            document.getElementById('draw-mode-rule-text').innerHTML = state.drawMode === '1to1'
+                ? (isEn
+                    ? '<strong>Strict 1-to-1 Draw:</strong> No category is repeated. The number of categories must be <strong>at least equal</strong> to the number of participants.'
+                    : '<strong>Αυστηρή 1-προς-1 Κλήρωση:</strong> Καμία κατηγορία δεν επαναλαμβάνεται. Το πλήθος των κατηγοριών πρέπει να είναι <strong>τουλάχιστον ίσο</strong> με τους συμμετέχοντες.')
+                : (isEn
+                    ? '<strong>Multiple (Shared) Draw:</strong> Categories are distributed evenly across all participants (multiple participants can receive the same category).'
+                    : '<strong>Πολλαπλή Κλήρωση (Ισοκατανομή):</strong> Οι κατηγορίες μοιράζονται ισομερώς σε όλους τους συμμετέχοντες (περισσότερα άτομα μπορούν να τύχουν την ίδια κατηγορία).');
+
+            document.getElementById('part-section-title').textContent = isSanta
+                ? (isEn ? '2. Participants (Name or Email)' : '2. Συμμετέχοντες (Όνομα ή Email)')
+                : (isEn ? '2. Participants (Email)' : '2. Συμμετέχοντες (Email)');
+            document.getElementById('part-section-subtitle').textContent = isSanta
+                ? (isEn ? 'Enter Email or Name (email optional if link is shared)' : 'Βάλτε Email ή Όνομα (προαιρετικό email αν στείλετε link)')
+                : (isEn ? 'Add individually or bulk paste a list' : 'Εισαγωγή μεμονωμένα ή με μαζική επικόλληση');
+            document.getElementById('tab-single-label').textContent = isEn ? 'Single' : 'Μεμονωμένα';
+            document.getElementById('tab-bulk-label').textContent = isEn ? 'Bulk Paste' : 'Μαζική Επικόλληση';
+            document.getElementById('part-email-input').placeholder = isSanta
+                ? (isEn ? 'Email (optional if Name given)' : 'Email (προαιρετικό αν βάλετε Όνομα)')
+                : (isEn ? 'Email (required) *' : 'Email (υποχρεωτικό) *');
+            document.getElementById('part-name-input').placeholder = isSanta
+                ? (isEn ? 'Name (required if no Email)' : 'Όνομα (υποχρεωτικό χωρίς Email)')
+                : (isEn ? 'Name (optional)' : 'Όνομα (προαιρετικό)');
+            document.getElementById('add-part-btn-label').textContent = isEn ? 'Add' : 'Προσθήκη';
+            document.getElementById('bulk-hint-text').textContent = isSanta
+                ? (isEn ? 'Accepts emails, "Name <email>", or just names (one per line/comma).' : 'Δέχεται emails, "Όνομα <email>" ή σκέτα ονόματα.')
+                : (isEn ? 'Auto-extracts names & emails, skips duplicates.' : 'Αναγνωρίζει αυτόματα emails & ονόματα, αγνοεί διπλότυπα.');
+            document.getElementById('bulk-import-btn-label').textContent = isEn ? 'Import List' : 'Εισαγωγή Λίστας';
+            document.getElementById('validation-hint').textContent = isEn ? 'Ready for input' : 'Έτοιμο για εισαγωγή';
+            document.getElementById('clear-part-btn').textContent = isEn ? 'Clear participants' : 'Καθαρισμός συμμετεχόντων';
+            document.getElementById('copy-group-link-label').textContent = isEn ? 'Group Claim Link' : 'Κοινό Link Ομάδας';
+
+            document.getElementById('results-title').textContent = isSanta
+                ? (isEn ? 'Secret Santa Matches (Hidden)' : 'Αποτελέσματα Secret Santa (Κρυφά)')
+                : (isEn ? 'Draw Results (Privacy Mode)' : 'Αποτελέσματα (Λειτουργία Μυστικότητας)');
+            document.getElementById('send-all-btn-label').textContent = isEn ? 'Send Email to All' : 'Αποστολή Email σε Όλους';
+            document.getElementById('th-participant').textContent = isSanta
+                ? (isEn ? 'Secret Santa (Giver)' : 'Secret Santa (Δωρητής)')
+                : (isEn ? 'Participant' : 'Συμμετέχων');
+            document.getElementById('th-category').textContent = isSanta
+                ? (isEn ? 'Gift Recipient (Hidden)' : 'Παραλήπτης Δώρου (Κρυφό)')
+                : (isEn ? 'Assigned Result (Hidden)' : 'Κατηγορία (Κρυφή)');
+            document.getElementById('th-status').textContent = isEn ? 'Status' : 'Κατάσταση';
+            document.getElementById('th-actions').textContent = isEn ? 'Send / Secret Link' : 'Αποστολή / Link';
+
+            document.getElementById('results-footer-note').innerHTML = isEn
+                ? 'Each <strong>Secret Link</strong> opens a private page showing only that participant\'s result.'
+                : 'Το <strong>Μυστικό Link</strong> ανοίγει στον συμμετέχοντα σελίδα όπου βλέπει <em>αποκλειστικά</em> το δικό του αποτέλεσμα.';
+            document.getElementById('results-edit-tpl-link').innerHTML = isEn ? 'Edit email message &rarr;' : 'Επεξεργασία κειμένου email &rarr;';
+
+            document.getElementById('link-badge-text').textContent = isEn ? 'Private Draw Envelope' : 'Ιδιωτικός Φάκελος Κλήρωσης';
+            document.getElementById('link-hello-prefix').textContent = isEn ? 'Hello,' : 'Γεια σου,';
+            document.getElementById('link-desc-text').textContent = isEn
+                ? 'Your result is locked so nobody else can see it on your screen. Press the button below when you are ready to reveal it.'
+                : 'Το αποτέλεσμα σου είναι κλειδωμένο ώστε να μην το δει κανείς άλλος στην οθόνη σου. Πάτησε το κουμπί όταν είσαι έτοιμος/η.';
+            document.getElementById('link-reveal-btn-label').textContent = isEn ? 'Reveal My Result' : 'Αποκάλυψη Αποτελέσματος';
+            document.getElementById('link-your-cat-label').textContent = isSanta
+                ? (isEn ? 'You Are Secret Santa For' : 'Είσαι Secret Santa Για')
+                : (isEn ? 'Your Result' : 'Το Αποτέλεσμά Σου');
+            document.getElementById('link-hide-btn-label').textContent = isEn ? 'Hide Again' : 'Απόκρυψη Ξανά';
+
+            document.getElementById('kiosk-title').textContent = isEn ? 'Private Participant Check' : 'Μυστική Προβολή Συμμετέχοντα';
+            document.getElementById('kiosk-desc').innerHTML = isSanta
+                ? (isEn ? 'Enter your <strong>email or name</strong> to see who you are Secret Santa for.' : 'Πληκτρολογήστε το <strong>email ή το όνομά</strong> σας για να δείτε σε ποιον θα κάνετε δώρο.')
+                : (isEn ? 'Enter your <strong>email</strong> to see only your assigned result.' : 'Πληκτρολογήστε το <strong>email</strong> σας για να δείτε αποκλειστικά το δικό σας αποτέλεσμα.');
+            document.getElementById('kiosk-no-draw-text').textContent = isEn ? 'No draw has been performed yet.' : 'Δεν έχει πραγματοποιηθεί ακόμα κλήρωση.';
+            document.getElementById('kiosk-email-label').textContent = isEn ? 'Your Email or Name' : 'Το Email ή το Όνομά σας';
+            document.getElementById('kiosk-check-btn-label').textContent = isSanta
+                ? (isEn ? 'Reveal My Secret Santa Match' : 'Δες ποιον τράβηξες')
+                : (isEn ? 'Show My Result' : 'Δες το αποτέλεσμα σου');
+            document.getElementById('reveal-for-label').textContent = isEn ? 'Private Result For' : 'Αποκλειστικό Αποτέλεσμα Για';
+            document.getElementById('reveal-cat-caption').textContent = isSanta
+                ? (isEn ? 'You are Secret Santa for:' : 'Έγινες Secret Santa για:')
+                : (isEn ? 'Your assigned category is:' : 'Η κατηγορία που σου έτυχε είναι:');
+            document.getElementById('reveal-warning-text').innerHTML = isEn
+                ? '<strong>Important:</strong> Press the button below to lock and hide your result before the next person uses this screen.'
+                : '<strong>Σημαντικό:</strong> Πατήστε το παρακάτω κουμπί για να κλειδώσει και να μην το δει ο επόμενος συμμετέχων.';
+            document.getElementById('reveal-lock-btn-label').textContent = isEn ? 'Close & Hide' : 'Κλείσιμο & Απόκρυψη';
+            document.getElementById('kiosk-viewed-label').textContent = isEn ? 'Viewed so far:' : 'Έχουν δει το αποτέλεσμα τους:';
+
+            document.getElementById('group-claim-badge').textContent = isEn ? 'Secret Santa Group Link' : 'Κοινός Σύνδεσμος Secret Santa';
+            document.getElementById('group-claim-desc').textContent = isEn
+                ? 'Select your name from the list and enter your email address to reveal who you are Secret Santa for!'
+                : 'Επίλεξε το όνομά σου από τη λίστα και συμπλήρωσε το email σου για να δεις ποιον πέτυχες!';
+            document.getElementById('group-claim-name-label').textContent = isEn ? 'Select Your Name *' : 'Επίλεξε το Όνομά σου *';
+            document.getElementById('group-claim-email-label').textContent = isEn ? 'Your Email *' : 'Το Email σου *';
+            document.getElementById('group-claim-btn-label').textContent = isEn ? 'Reveal My Secret Santa Match' : 'Δες ποιον πέτυχες';
+            document.getElementById('group-claim-for-label').textContent = isEn ? 'You Are Secret Santa For' : 'Έγινες Secret Santa Για';
+            document.getElementById('group-claim-hide-label').textContent = isEn ? 'Hide & Lock' : 'Απόκρυψη & Κλείδωμα';
+
+            document.getElementById('footer-left').textContent = isEn ? 'Data is stored locally in your browser (LocalStorage) for privacy.' : 'Τα δεδομένα αποθηκεύονται τοπικά στον browser σας (LocalStorage).';
+            document.getElementById('footer-right').textContent = isSanta ? 'Secret Santa Generator' : 'Secret Category Draw';
+
+            updateEmailJSBadge();
+            updatePinUiBadge();
+        }
+
+        function setAppMode(mode) {
+            if (mode !== 'categories' && mode !== 'santa') return;
+            const prevMode = state.appMode;
+            state.appMode = mode;
+
+            const prevTemplates = prevMode === 'santa' ? DEFAULT_SANTA_TEMPLATES : DEFAULT_EMAIL_TEMPLATES;
+            const nextTemplates = mode === 'santa' ? DEFAULT_SANTA_TEMPLATES : DEFAULT_EMAIL_TEMPLATES;
+            if (
+                !state.emailTemplate ||
+                (prevTemplates[state.lang] &&
+                    state.emailTemplate.subject === prevTemplates[state.lang].subject &&
+                    state.emailTemplate.body === prevTemplates[state.lang].body)
+            ) {
+                state.emailTemplate = { ...nextTemplates[state.lang] };
+            }
+
+            if (mode === 'santa' && state.santa.includeOrganizer) {
+                syncOrganizerParticipant();
+            }
+
+            saveState();
+            applyLanguageUI();
+            renderAll();
+        }
+
+        function setLanguage(lang) {
+            if (lang !== 'en' && lang !== 'el') return;
+            const prevLang = state.lang;
+            state.lang = lang;
+
+            const tplSet = state.appMode === 'santa' ? DEFAULT_SANTA_TEMPLATES : DEFAULT_EMAIL_TEMPLATES;
+            const prevDefault = tplSet[prevLang];
+            if (
+                !state.emailTemplate ||
+                (prevDefault &&
+                    state.emailTemplate.subject === prevDefault.subject &&
+                    state.emailTemplate.body === prevDefault.body)
+            ) {
+                state.emailTemplate = { ...tplSet[lang] };
+            }
+
+            const prefixInput = document.getElementById('auto-cat-prefix');
+            if (prefixInput && (prefixInput.value.trim() === 'Κατηγορία' || prefixInput.value.trim() === 'Category' || !prefixInput.value.trim())) {
+                prefixInput.value = lang === 'en' ? 'Category' : 'Κατηγορία';
+            }
+
+            saveState();
+            applyLanguageUI();
+            renderAll();
+        }
+
+        function setDrawMode(mode) {
+            if (mode !== '1to1' && mode !== 'multiple') return;
+            state.drawMode = mode;
+            saveState();
+            applyLanguageUI();
+            updateDrawValidationMessage();
+        }
+
+        // --- SECRET SANTA SETUP & EXCLUSIONS ---
+        function updateSantaSettings() {
+            state.santa.organizerName = document.getElementById('santa-org-name').value.trim();
+            state.santa.organizerEmail = document.getElementById('santa-org-email').value.trim().toLowerCase();
+            state.santa.groupName = document.getElementById('santa-group-name').value.trim();
+            state.santa.eventDate = document.getElementById('santa-event-date').value;
+            state.santa.budget = document.getElementById('santa-budget').value.trim();
+
+            if (state.santa.includeOrganizer) {
+                syncOrganizerParticipant();
+            }
+            saveState();
+            renderParticipants();
+            renderSantaPanel();
+        }
+
+        function toggleIncludeOrganizer() {
+            state.santa.includeOrganizer = document.getElementById('santa-include-org').checked;
+            if (state.santa.includeOrganizer) {
+                syncOrganizerParticipant();
+            } else {
+                state.participants = state.participants.filter(p => !p.isOrganizer);
+            }
+            saveState();
+            renderParticipants();
+            renderSantaPanel();
+        }
+
+        function syncOrganizerParticipant() {
+            const email = state.santa.organizerEmail;
+            const name = state.santa.organizerName;
+            const existingIdx = state.participants.findIndex(p => p.isOrganizer);
+
+            if (!isValidEmail(email) && !name) {
+                if (existingIdx !== -1) state.participants.splice(existingIdx, 1);
+                return;
+            }
+
+            if (existingIdx !== -1) {
+                state.participants[existingIdx].email = isValidEmail(email) ? email : '';
+                state.participants[existingIdx].name = name;
+            } else if (!email || !state.participants.some(p => p.email && p.email === email)) {
+                state.participants.unshift({
+                    id: 'org_' + Date.now(),
+                    email: isValidEmail(email) ? email : '',
+                    name,
+                    isOrganizer: true
+                });
+            }
+        }
+
+        function renderSantaPanel() {
+            document.getElementById('santa-org-name').value = state.santa.organizerName || '';
+            document.getElementById('santa-org-email').value = state.santa.organizerEmail || '';
+            document.getElementById('santa-include-org').checked = Boolean(state.santa.includeOrganizer);
+            document.getElementById('santa-group-name').value = state.santa.groupName || '';
+            document.getElementById('santa-event-date').value = state.santa.eventDate || '';
+            document.getElementById('santa-budget').value = state.santa.budget || '';
+
+            const validIds = new Set(state.participants.map(p => String(p.id)));
+            state.santa.exclusions = (state.santa.exclusions || []).filter(
+                ex => validIds.has(String(ex.giverId)) && validIds.has(String(ex.receiverId)) && String(ex.giverId) !== String(ex.receiverId)
+            );
+
+            const isEn = state.lang === 'en';
+            const giverSel = document.getElementById('santa-excl-giver');
+            const receiverSel = document.getElementById('santa-excl-receiver');
+            const optionsHtml = state.participants.map(p => {
+                const label = p.name ? (p.email ? `${p.name} (${p.email})` : p.name) : p.email;
+                return `<option value="${escapeHTML(String(p.id))}">${escapeHTML(label)}</option>`;
+            }).join('');
+
+            giverSel.innerHTML = `<option value="">${isEn ? 'Person...' : 'Άτομο...'}</option>` + optionsHtml;
+            receiverSel.innerHTML = `<option value="">${isEn ? 'Cannot draw...' : 'Δεν τραβάει...'}</option>` + optionsHtml;
+
+            const exclList = document.getElementById('santa-exclusions-list');
+            document.getElementById('santa-excl-count').textContent = state.santa.exclusions.length;
+
+            if (state.santa.exclusions.length === 0) {
+                exclList.innerHTML = `<p class="text-[11px] text-slate-400 italic">${isEn ? 'No exclusions added (e.g. partners/couples).' : 'Δεν υπάρχουν εξαιρέσεις (π.χ. ζευγάρια).'}</p>`;
+                return;
+            }
+
+            exclList.innerHTML = state.santa.exclusions.map((ex, idx) => {
+                const g = state.participants.find(p => String(p.id) === String(ex.giverId));
+                const r = state.participants.find(p => String(p.id) === String(ex.receiverId));
+                const gLabel = g ? (g.name || g.email) : '?';
+                const rLabel = r ? (r.name || r.email) : '?';
+                return `
+                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+                        <span class="truncate"><strong>${escapeHTML(gLabel)}</strong> <span class="text-rose-500 font-bold">&ne;</span> <strong>${escapeHTML(rLabel)}</strong></span>
+                        <button type="button" onclick="removeSantaExclusion(${idx})" class="text-slate-400 hover:text-rose-600 px-1 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addSantaExclusion() {
+            const isEn = state.lang === 'en';
+            const giverId = document.getElementById('santa-excl-giver').value;
+            const receiverId = document.getElementById('santa-excl-receiver').value;
+            if (!giverId || !receiverId) {
+                showToast(isEn ? 'Select both participants.' : 'Επιλέξτε και τα δύο άτομα.', 'warning');
+                return;
+            }
+            if (giverId === receiverId) {
+                showToast(isEn ? 'A person cannot draw themselves anyway.' : 'Κανείς δεν τραβάει τον εαυτό του ούτως ή άλλως.', 'warning');
+                return;
+            }
+            if (state.santa.exclusions.some(ex => String(ex.giverId) === giverId && String(ex.receiverId) === receiverId)) {
+                showToast(isEn ? 'Exclusion already exists.' : 'Η εξαίρεση υπάρχει ήδη.', 'warning');
+                return;
+            }
+            state.santa.exclusions.push({ giverId, receiverId });
+            saveState();
+            renderSantaPanel();
+        }
+
+        function removeSantaExclusion(index) {
+            state.santa.exclusions.splice(index, 1);
+            saveState();
+            renderSantaPanel();
+        }
+
+        function solveSecretSantaMatches(participants, exclusions) {
+            const n = participants.length;
+            if (n < 2) return null;
+
+            const blocked = new Map();
+            participants.forEach(p => {
+                const selfBlocked = new Set([String(p.id)]);
+                const pEmail = (p.email || '').trim().toLowerCase();
+                participants.forEach(other => {
+                    if (pEmail && (other.email || '').trim().toLowerCase() === pEmail) {
+                        selfBlocked.add(String(other.id));
+                    }
+                });
+                blocked.set(String(p.id), selfBlocked);
+            });
+            (exclusions || []).forEach(ex => {
+                if (blocked.has(String(ex.giverId))) {
+                    blocked.get(String(ex.giverId)).add(String(ex.receiverId));
+                }
+            });
+
+            const givers = [...participants].sort(
+                (a, b) => blocked.get(String(b.id)).size - blocked.get(String(a.id)).size
+            );
+            const usedReceivers = new Set();
+            const assignment = new Map();
+
+            function backtrack(idx) {
+                if (idx === givers.length) return true;
+                const giver = givers[idx];
+                const giverEmail = (giver.email || '').trim().toLowerCase();
+                const giverBlocked = blocked.get(String(giver.id));
+                const candidates = shuffleArray(
+                    participants.filter(r =>
+                        String(r.id) !== String(giver.id) &&
+                        (!giverEmail || (r.email || '').trim().toLowerCase() !== giverEmail) &&
+                        !usedReceivers.has(String(r.id)) &&
+                        !giverBlocked.has(String(r.id))
+                    )
+                );
+
+                for (const receiver of candidates) {
+                    usedReceivers.add(String(receiver.id));
+                    assignment.set(String(giver.id), receiver);
+                    if (backtrack(idx + 1)) return true;
+                    usedReceivers.delete(String(receiver.id));
+                    assignment.delete(String(giver.id));
+                }
+                return false;
+            }
+
+            return backtrack(0) ? assignment : null;
+        }
+
+        // --- URL-SAFE BASE64 & LINK HANDLING ---
+        function encodeSecretPayload(obj) {
+            const json = JSON.stringify(obj);
+            const bytes = new TextEncoder().encode(json);
+            let binString = '';
+            bytes.forEach(b => binString += String.fromCharCode(b));
+            return btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeSecretPayload(str) {
+            try {
+                let clean = decodeURIComponent(str.trim()).replace(/-/g, '+').replace(/_/g, '/');
+                while (clean.length % 4 !== 0) clean += '=';
+                const binString = atob(clean);
+                const bytes = Uint8Array.from(binString, c => c.charCodeAt(0));
+                const json = new TextDecoder().decode(bytes);
+                return JSON.parse(json);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function getShareableBaseUrl() {
+            const href = window.location.href.split('#')[0].split('?')[0];
+            if (href.startsWith('blob:')) {
+                return href.replace(/^blob:/, '');
+            }
+            return href;
+        }
+
+        function generateParticipantSecretUrl(res) {
+            const payload = {
+                n: res.participant.name || (res.participant.email ? res.participant.email.split('@')[0] : 'Participant'),
+                e: res.participant.email || '',
+                c: res.category
+            };
+            const encoded = encodeSecretPayload(payload);
+            return `${getShareableBaseUrl()}#secret=${encoded}`;
+        }
+
+        function generateGroupClaimUrl() {
+            const payload = {
+                ev: state.santa?.groupName || 'Secret Santa',
+                dt: state.santa?.eventDate || '',
+                bg: state.santa?.budget || '',
+                m: state.results.map(r => ({
+                    id: String(r.participant.id),
+                    n: r.participant.name || r.participant.email,
+                    e: r.participant.email || '',
+                    c: r.category
+                }))
+            };
+            const encoded = encodeSecretPayload(payload);
+            return `${getShareableBaseUrl()}#group=${encoded}`;
+        }
+
+        function copyTextRobust(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).catch(() => {});
+            }
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = text;
+            tempTextArea.style.position = 'fixed';
+            tempTextArea.style.left = '-9999px';
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
+            document.body.removeChild(tempTextArea);
+        }
+
+        function copyGroupClaimLink() {
+            if (!state.results || state.results.length === 0) return;
+            const isEn = state.lang === 'en';
+            const url = generateGroupClaimUrl();
+            copyTextRobust(url);
+
+            const banner = document.getElementById('shareable-link-banner');
+            const input = document.getElementById('group-link-preview-input');
+            if (banner && input) {
+                input.value = url;
+                banner.classList.remove('hidden');
+            }
+
+            if (url.startsWith('about:') || url.startsWith('data:') || url.startsWith('file:')) {
+                showToast(
+                    isEn ? 'Link copied! Note: Export/host the HTML file so others can open the link on their device.' : 'Το link αντιγράφηκε! Σημείωση: Εξάγετε/ανεβάστε το αρχείο HTML ώστε να ανοίγει και σε άλλες συσκευές.',
+                    'info'
+                );
+            } else {
+                showToast(
+                    isEn ? 'Group Claim Link copied!' : 'Το Κοινό Link Ομάδας αντιγράφηκε!',
+                    'success'
+                );
+            }
+        }
+
+        function previewGroupClaimInApp() {
+            if (!state.results || state.results.length === 0) return;
+            const url = generateGroupClaimUrl();
+            const hashPart = url.slice(url.indexOf('#'));
+            window.location.hash = hashPart;
+            checkUrlForSecretLink();
+        }
+
+        function openPastedInviteLink() {
+            const isEn = state.lang === 'en';
+            const raw = document.getElementById('paste-link-input').value.trim();
+            if (!raw) {
+                showToast(isEn ? 'Paste a link first.' : 'Επικολλήστε πρώτα ένα link.', 'warning');
+                return;
+            }
+            const hashIdx = raw.indexOf('#');
+            const hashStr = hashIdx !== -1 ? raw.slice(hashIdx) : (raw.startsWith('group=') || raw.startsWith('secret=') ? '#' + raw : '');
+            if (!hashStr) {
+                showToast(isEn ? 'Invalid draw link format.' : 'Μη έγκυρη μορφή συνδέσμου.', 'error');
+                return;
+            }
+            closeModal('paste-link-modal');
+            document.getElementById('paste-link-input').value = '';
+            window.location.hash = hashStr;
+            if (!checkUrlForSecretLink()) {
+                showToast(isEn ? 'Could not read draw data from link.' : 'Αδυναμία ανάγνωσης δεδομένων από το link.', 'error');
+            }
+        }
+
+        function checkUrlForSecretLink() {
+            const rawUrl = window.location.href;
+            const hashIdx = rawUrl.indexOf('#');
+            if (hashIdx === -1) return false;
+            const hash = rawUrl.slice(hashIdx);
+
+            const groupMatch = hash.match(/#group=([^&]+)/);
+            if (groupMatch) {
+                const payload = decodeSecretPayload(groupMatch[1]);
+                if (!payload || !Array.isArray(payload.m) || payload.m.length === 0) return false;
+
+                uiState.currentView = 'group-claim';
+                uiState.groupClaimPayload = payload;
+
+                document.getElementById('header-actions').classList.add('hidden');
+                document.getElementById('mobile-mode-bar').classList.add('hidden');
+                document.getElementById('admin-view').classList.add('hidden');
+                document.getElementById('kiosk-self-service-card').classList.add('hidden');
+                document.getElementById('secret-link-card').classList.add('hidden');
+
+                document.getElementById('participant-view').classList.remove('hidden');
+                document.getElementById('group-claim-card').classList.remove('hidden');
+                document.getElementById('group-claim-result-box').classList.add('hidden');
+                document.getElementById('group-claim-form').classList.remove('hidden');
+
+                document.getElementById('group-claim-event-title').textContent = payload.ev || 'Secret Santa';
+                const metaParts = [];
+                if (payload.dt) metaParts.push(`📅 ${payload.dt}`);
+                if (payload.bg) metaParts.push(`🎁 ${payload.bg}`);
+                document.getElementById('group-claim-meta').textContent = metaParts.join('  •  ');
+
+                const isEn = state.lang === 'en';
+                const selectEl = document.getElementById('group-claim-select');
+                selectEl.innerHTML = `<option value="">${isEn ? '-- Choose your name --' : '-- Επίλεξε το όνομά σου --'}</option>` +
+                    payload.m.map((item, idx) => `<option value="${idx}">${escapeHTML(item.n)}</option>`).join('');
+
+                selectEl.onchange = () => {
+                    const idx = selectEl.value;
+                    if (idx !== '' && payload.m[idx] && payload.m[idx].e) {
+                        document.getElementById('group-claim-email-input').value = payload.m[idx].e;
+                    }
+                };
+                return true;
+            }
+
+            const secretMatch = hash.match(/#secret=([^&]+)/);
+            if (!secretMatch) return false;
+
+            const payload = decodeSecretPayload(secretMatch[1]);
+            if (!payload || !payload.c) return false;
+
+            uiState.currentView = 'secret-link';
+            uiState.secretLinkPayload = payload;
+
+            document.getElementById('header-actions').classList.add('hidden');
+            document.getElementById('mobile-mode-bar').classList.add('hidden');
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('kiosk-self-service-card').classList.add('hidden');
+            document.getElementById('group-claim-card').classList.add('hidden');
+
+            document.getElementById('participant-view').classList.remove('hidden');
+            document.getElementById('secret-link-card').classList.remove('hidden');
+            document.getElementById('link-revealed-box').classList.add('hidden');
+            document.getElementById('link-hidden-box').classList.remove('hidden');
+
+            document.getElementById('link-part-name').textContent = payload.n || payload.e;
+            document.getElementById('link-category-result').textContent = payload.c;
+            return true;
+        }
+
+        function revealFromSecretLink() {
+            document.getElementById('link-hidden-box').classList.add('hidden');
+            document.getElementById('link-revealed-box').classList.remove('hidden');
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 55, spread: 60, origin: { y: 0.65 } });
+            }
+        }
+
+        function hideFromSecretLink() {
+            document.getElementById('link-revealed-box').classList.add('hidden');
+            document.getElementById('link-hidden-box').classList.remove('hidden');
+        }
+
+        async function claimFromGroupLink() {
+            const isEn = state.lang === 'en';
+            const payload = uiState.groupClaimPayload;
+            if (!payload || !Array.isArray(payload.m)) return;
+
+            const idxStr = document.getElementById('group-claim-select').value;
+            const emailInput = document.getElementById('group-claim-email-input');
+            const email = emailInput.value.trim().toLowerCase();
+
+            if (idxStr === '') {
+                showToast(isEn ? 'Please select your name from the list.' : 'Παρακαλώ επίλεξε το όνομά σου.', 'warning');
+                return;
+            }
+            if (!email || !isValidEmail(email)) {
+                showToast(isEn ? 'Please enter a valid email address.' : 'Παρακαλώ βάλε ένα έγκυρο email.', 'warning');
+                emailInput.focus();
+                return;
+            }
+
+            const entry = payload.m[Number(idxStr)];
+            if (!entry) return;
+
+            if (entry.e && entry.e.toLowerCase() !== email) {
+                showToast(
+                    isEn ? 'The email does not match the one registered for this name.' : 'Το email δεν ταιριάζει με αυτό που έχει καταχωρηθεί για αυτό το όνομα.',
+                    'error'
+                );
+                return;
+            }
+
+            const localIdx = state.results.findIndex(r => String(r.participant.id) === String(entry.id));
+            if (localIdx !== -1 && !state.results[localIdx].participant.email) {
+                state.results[localIdx].participant.email = email;
+                state.results[localIdx].viewed = true;
+                const pIdx = state.participants.findIndex(p => String(p.id) === String(entry.id));
+                if (pIdx !== -1) state.participants[pIdx].email = email;
+                saveState();
+            }
+
+            document.getElementById('group-claim-match-text').textContent = entry.c;
+            document.getElementById('group-claim-form').classList.add('hidden');
+            document.getElementById('group-claim-result-box').classList.remove('hidden');
+
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 65, spread: 65, origin: { y: 0.65 } });
+            }
+
+            try {
+                initEmailJSClient();
+                const tplSet = DEFAULT_SANTA_TEMPLATES[state.lang] || DEFAULT_SANTA_TEMPLATES.en;
+                const secretUrl = `${getShareableBaseUrl()}#secret=${encodeSecretPayload({ n: entry.n, e: email, c: entry.c })}`;
+                const replaceVars = (str) => str
+                    .replace(/\{name\}/g, entry.n)
+                    .replace(/\{email\}/g, email)
+                    .replace(/\{category\}/g, entry.c)
+                    .replace(/\{link\}/g, secretUrl)
+                    .replace(/\{event\}/g, payload.ev || 'Secret Santa')
+                    .replace(/\{date\}/g, payload.dt || (isEn ? 'TBD' : 'Θα ανακοινωθεί'))
+                    .replace(/\{budget\}/g, payload.bg || (isEn ? 'No limit' : 'Χωρίς όριο'));
+
+                await emailjs.send(LOCKED_EMAILJS_CONFIG.serviceId, LOCKED_EMAILJS_CONFIG.templateId, {
+                    to_email: email,
+                    to_name: entry.n,
+                    category: entry.c,
+                    subject: replaceVars(tplSet.subject),
+                    message: replaceVars(tplSet.body),
+                    secret_link: secretUrl
+                });
+
+                const noteEl = document.getElementById('group-claim-email-sent-note');
+                noteEl.textContent = isEn ? `✓ Copy also sent to ${email}` : `✓ Στάλθηκε αντίγραφο και στο ${email}`;
+                noteEl.classList.remove('hidden');
+            } catch (e) {
+                console.warn('Optional EmailJS send on group claim skipped/failed:', e);
+            }
+        }
+
+        function resetGroupClaimCard() {
+            document.getElementById('group-claim-match-text').textContent = '••••••••';
+            document.getElementById('group-claim-result-box').classList.add('hidden');
+            document.getElementById('group-claim-email-sent-note').classList.add('hidden');
+            document.getElementById('group-claim-form').classList.remove('hidden');
+            document.getElementById('group-claim-select').value = '';
+            document.getElementById('group-claim-email-input').value = '';
+        }
+
+        function updateEmailJSBadge() {
+            const label = document.getElementById('emailjs-status-label');
+            if (label) {
+                label.textContent = state.lang === 'en' ? 'Auto Email (Locked)' : 'Αυτόματο Email';
+            }
+        }
+
+        function openEmailJSSettingsModal() {
+            document.getElementById('ejs-locked-service').textContent = LOCKED_EMAILJS_CONFIG.serviceId;
+            document.getElementById('ejs-locked-template').textContent = LOCKED_EMAILJS_CONFIG.templateId;
+            document.getElementById('ejs-locked-pubkey').textContent = LOCKED_EMAILJS_CONFIG.publicKey;
+            document.getElementById('ejs-test-email').value = '';
+            openModal('emailjs-settings-modal');
+        }
+
+        async function sendTestEmailJS() {
+            const isEn = state.lang === 'en';
+            const testEmail = document.getElementById('ejs-test-email').value.trim();
+            if (!isValidEmail(testEmail)) {
+                showToast(isEn ? 'Enter a valid test email.' : 'Εισάγετε έγκυρο email δοκιμής.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('ejs-test-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>...</span>`;
+
+            try {
+                emailjs.init({ publicKey: LOCKED_EMAILJS_CONFIG.publicKey });
+                await emailjs.send(LOCKED_EMAILJS_CONFIG.serviceId, LOCKED_EMAILJS_CONFIG.templateId, {
+                    to_email: testEmail,
+                    to_name: 'Test User',
+                    category: 'Test Match #1',
+                    subject: 'Test Email - Secret Draw',
+                    message: 'This is a test confirmation message from Secret Category & Secret Santa Draw.',
+                    secret_link: getShareableBaseUrl()
+                });
+                showToast(isEn ? `Test email sent to ${testEmail}!` : `Το δοκιμαστικό email εστάλη στο ${testEmail}!`, 'success');
+            } catch (err) {
+                console.error('EmailJS Test Error:', err);
+                const errMsg = err?.text || err?.message || 'Error';
+                showToast(`${isEn ? 'Send failed' : 'Αποτυχία'}: ${errMsg}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
+        function buildFormattedEmailContent(res) {
+            const isEn = state.lang === 'en';
+            const displayName = res.participant.name || (res.participant.email ? res.participant.email.split('@')[0] : 'Participant');
+            const secretUrl = generateParticipantSecretUrl(res);
+            const eventName = state.santa?.groupName || 'Secret Santa';
+            const eventDate = state.santa?.eventDate || (isEn ? 'TBD' : 'Θα ανακοινωθεί');
+            const budget = state.santa?.budget || (isEn ? 'No limit' : 'Χωρίς όριο');
+
+            const replaceVars = (str) => str
+                .replace(/\{name\}/g, displayName)
+                .replace(/\{email\}/g, res.participant.email || '')
+                .replace(/\{category\}/g, res.category)
+                .replace(/\{link\}/g, secretUrl)
+                .replace(/\{event\}/g, eventName)
+                .replace(/\{date\}/g, eventDate)
+                .replace(/\{budget\}/g, budget);
+
+            return {
+                displayName,
+                secretUrl,
+                subject: replaceVars(state.emailTemplate.subject),
+                body: replaceVars(state.emailTemplate.body)
+            };
+        }
+
+        async function sendViaEmailJSForIndex(index) {
+            const res = state.results[index];
+            if (!res) return false;
+
+            const { displayName, secretUrl, subject, body } = buildFormattedEmailContent(res);
+            initEmailJSClient();
+
+            try {
+                await emailjs.send(LOCKED_EMAILJS_CONFIG.serviceId, LOCKED_EMAILJS_CONFIG.templateId, {
+                    to_email: res.participant.email,
+                    to_name: displayName,
+                    category: res.category,
+                    subject: subject,
+                    message: body,
+                    secret_link: secretUrl
+                });
+                state.results[index].sent = true;
+                state.results[index].sendError = false;
+                saveState();
+                return true;
+            } catch (err) {
+                console.error(`EmailJS Error for ${res.participant.email}:`, err);
+                state.results[index].sendError = true;
+                saveState();
+                return false;
+            }
+        }
+
+        async function startBatchEmailJSSend() {
+            if (!state.results || state.results.length === 0) return;
+            const isEn = state.lang === 'en';
+            const emailableIndices = state.results
+                .map((r, idx) => (r.participant.email && isValidEmail(r.participant.email) ? idx : -1))
+                .filter(idx => idx !== -1);
+
+            if (emailableIndices.length === 0) {
+                showToast(
+                    isEn ? 'No participants have an email address yet. Share the Group Claim Link instead!' : 'Κανένας συμμετέχων δεν έχει email ακόμα. Μοιραστείτε το Κοινό Link Ομάδας!',
+                    'warning'
+                );
+                return;
+            }
+            uiState.batchCancelled = false;
+
+            const modal = document.getElementById('batch-progress-modal');
+            const titleEl = document.getElementById('batch-progress-title');
+            const counterEl = document.getElementById('batch-progress-counter');
+            const barEl = document.getElementById('batch-progress-bar');
+            const listEl = document.getElementById('batch-progress-list');
+            const cancelBtn = document.getElementById('batch-cancel-btn');
+            const doneBtn = document.getElementById('batch-done-btn');
+
+            const total = emailableIndices.length;
+            titleEl.textContent = isEn ? 'Sending Emails...' : 'Αυτόματη Αποστολή Emails...';
+            counterEl.textContent = `0 / ${total}`;
+            barEl.style.width = '0%';
+            cancelBtn.textContent = isEn ? 'Stop' : 'Διακοπή';
+            doneBtn.textContent = isEn ? 'Done' : 'Ολοκλήρωση';
+            cancelBtn.classList.remove('hidden');
+            doneBtn.classList.add('hidden');
+
+            listEl.innerHTML = emailableIndices.map((resIdx, stepIdx) => {
+                const res = state.results[resIdx];
+                return `
+                <div id="batch-row-${stepIdx}" class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200/70">
+                    <div class="truncate pr-2">
+                        <span class="font-bold text-slate-800">${escapeHTML(res.participant.name || res.participant.email)}</span>
+                        ${res.participant.name ? `<span class="text-slate-400 font-mono ml-1">(${escapeHTML(res.participant.email)})</span>` : ''}
+                    </div>
+                    <span id="batch-status-${stepIdx}" class="shrink-0 font-semibold text-slate-400">
+                        <i class="fa-regular fa-clock mr-1"></i>${isEn ? 'Pending' : 'Εκκρεμεί'}
+                    </span>
+                </div>
+            `}).join('');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            let successCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < total; i++) {
+                if (uiState.batchCancelled) break;
+                const realIdx = emailableIndices[i];
+
+                const statusEl = document.getElementById(`batch-status-${i}`);
+                const rowEl = document.getElementById(`batch-row-${i}`);
+                if (statusEl) {
+                    statusEl.className = 'shrink-0 font-semibold text-indigo-600';
+                    statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>${isEn ? 'Sending...' : 'Αποστέλλεται...'}`;
+                }
+                if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                const ok = await sendViaEmailJSForIndex(realIdx);
+                if (ok) {
+                    successCount++;
+                    if (statusEl) {
+                        statusEl.className = 'shrink-0 font-bold text-emerald-600';
+                        statusEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>${isEn ? 'Sent ✓' : 'Εστάλη ✓'}`;
+                    }
+                } else {
+                    failCount++;
+                    if (statusEl) {
+                        statusEl.className = 'shrink-0 font-bold text-rose-600';
+                        statusEl.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i>${isEn ? 'Failed ✗' : 'Σφάλμα ✗'}`;
+                    }
+                }
+
+                const completed = i + 1;
+                counterEl.textContent = `${completed} / ${total}`;
+                barEl.style.width = `${Math.round((completed / total) * 100)}%`;
+
+                if (i < total - 1 && !uiState.batchCancelled) {
+                    await new Promise(resolve => setTimeout(resolve, 400));
+                }
+            }
+
+            cancelBtn.classList.add('hidden');
+            doneBtn.classList.remove('hidden');
+            renderResults();
+
+            if (uiState.batchCancelled) {
+                titleEl.textContent = isEn ? 'Sending Stopped' : 'Η αποστολή διακόπηκε';
+                showToast(isEn ? `Stopped: ${successCount} sent.` : `Διακόπηκε: ${successCount} εστάλησαν.`, 'warning');
+            } else if (failCount === 0) {
+                titleEl.textContent = isEn ? 'All Emails Sent!' : 'Όλα τα emails εστάλησαν!';
+                showToast(isEn ? `Successfully sent ${successCount} emails!` : `Εστάλησαν επιτυχώς ${successCount} emails!`, 'success');
+                if (typeof confetti === 'function') confetti({ particleCount: 65, spread: 65, origin: { y: 0.6 } });
+            } else {
+                titleEl.textContent = isEn ? 'Completed with Errors' : 'Ολοκληρώθηκε με σφάλματα';
+                showToast(isEn ? `Sent ${successCount}, failed ${failCount}.` : `Εστάλησαν ${successCount}, απέτυχαν ${failCount}.`, 'warning');
+            }
+        }
+
+        function cancelBatchSending() {
+            uiState.batchCancelled = true;
+        }
+
+        // --- ADMIN PIN & VIEW SWITCHING ---
+        function updatePinUiBadge() {
+            const label = document.getElementById('pin-status-label');
+            const btn = document.getElementById('pin-settings-btn');
+            if (!label || !btn) return;
+            const isEn = state.lang === 'en';
+            if (state.adminPin) {
+                label.textContent = isEn ? 'PIN Active' : 'PIN Ενεργό';
+                btn.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-800');
+            } else {
+                label.textContent = isEn ? 'Set PIN' : 'Ορισμός PIN';
+                btn.classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-800');
+            }
+        }
+
+        function openPinModal(mode) {
+            uiState.pinModalMode = mode;
+            const isEn = state.lang === 'en';
+            const modal = document.getElementById('pin-modal');
+            const title = document.getElementById('pin-modal-title');
+            const desc = document.getElementById('pin-modal-desc');
+            const input = document.getElementById('pin-input');
+            const removeBtn = document.getElementById('pin-remove-btn');
+
+            input.value = '';
+            removeBtn.classList.add('hidden');
+
+            if (mode === 'set') {
+                title.textContent = isEn ? 'Admin Security PIN' : 'PIN Διαχειριστή';
+                desc.textContent = isEn ? 'Protect admin view from participants (4 digits).' : 'Προστατεύει τη διαχείριση από τους συμμετέχοντες (4 ψηφία).';
+                if (state.adminPin) removeBtn.classList.remove('hidden');
+            } else if (mode === 'unlock-admin') {
+                title.textContent = isEn ? 'Return to Admin' : 'Επιστροφή στη Διαχείριση';
+                desc.textContent = isEn ? 'Enter 4-digit PIN to unlock.' : 'Εισάγετε το 4-ψήφιο PIN.';
+            } else if (mode === 'unlock-reveal') {
+                title.textContent = isEn ? 'Reveal All Results' : 'Αποκάλυψη Όλων';
+                desc.textContent = isEn ? 'Enter Admin PIN to reveal all matches.' : 'Εισάγετε το PIN διαχειριστή.';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function submitPinModal() {
+            const isEn = state.lang === 'en';
+            const val = document.getElementById('pin-input').value.trim();
+            if (!/^\d{4}$/.test(val)) {
+                showToast(isEn ? 'PIN must be 4 digits.' : 'Το PIN πρέπει να είναι 4 ψηφία.', 'warning');
+                return;
+            }
+
+            if (uiState.pinModalMode === 'set') {
+                state.adminPin = val;
+                saveState();
+                closeModal('pin-modal');
+                showToast(isEn ? 'Admin PIN enabled!' : 'Το PIN ενεργοποιήθηκε!', 'success');
+            } else if (uiState.pinModalMode === 'unlock-admin') {
+                if (val === state.adminPin) {
+                    closeModal('pin-modal');
+                    activateAdminView();
+                } else {
+                    showToast(isEn ? 'Wrong PIN!' : 'Λάθος PIN!', 'error');
+                    document.getElementById('pin-input').value = '';
+                }
+            } else if (uiState.pinModalMode === 'unlock-reveal') {
+                if (val === state.adminPin) {
+                    closeModal('pin-modal');
+                    uiState.adminRevealAll = true;
+                    renderResults();
+                } else {
+                    showToast(isEn ? 'Wrong PIN!' : 'Λάθος PIN!', 'error');
+                    document.getElementById('pin-input').value = '';
+                }
+            }
+        }
+
+        function removeAdminPin() {
+            state.adminPin = '';
+            saveState();
+            closeModal('pin-modal');
+            showToast(state.lang === 'en' ? 'Admin PIN disabled.' : 'Το PIN απενεργοποιήθηκε.', 'info');
+        }
+
+        function switchToKioskMode() {
+            uiState.adminRevealAll = false;
+            uiState.currentView = 'kiosk';
+
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('secret-link-card').classList.add('hidden');
+            document.getElementById('group-claim-card').classList.add('hidden');
+            document.getElementById('participant-view').classList.remove('hidden');
+            document.getElementById('kiosk-self-service-card').classList.remove('hidden');
+            setNavTabsActive('kiosk');
+
+            const datalist = document.getElementById('kiosk-emails-datalist');
+            const noDrawWarn = document.getElementById('kiosk-no-draw-warning');
+            const formArea = document.getElementById('kiosk-form-area');
+
+            if (!state.results || state.results.length === 0) {
+                noDrawWarn.classList.remove('hidden');
+                formArea.classList.add('opacity-50', 'pointer-events-none');
+                document.getElementById('kiosk-viewed-counter').textContent = '0 / 0';
+            } else {
+                noDrawWarn.classList.add('hidden');
+                formArea.classList.remove('opacity-50', 'pointer-events-none');
+                datalist.innerHTML = state.results
+                    .map(r => `<option value="${escapeHTML(r.participant.email || r.participant.name)}">`)
+                    .join('');
+                updateKioskCounter();
+            }
+
+            document.getElementById('kiosk-email-input').value = '';
+            document.getElementById('kiosk-email-input').focus();
+        }
+
+        function requestSwitchToAdmin() {
+            if (uiState.currentView === 'admin') return;
+            if (state.adminPin) {
+                openPinModal('unlock-admin');
+            } else {
+                activateAdminView();
+            }
+        }
+
+        function activateAdminView() {
+            uiState.currentView = 'admin';
+            document.getElementById('participant-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            setNavTabsActive('admin');
+            renderAll();
+        }
+
+        function setNavTabsActive(mode) {
+            const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer';
+            const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer';
+            const mobActive = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs flex items-center justify-center gap-1.5';
+            const mobInactive = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5';
+
+            if (mode === 'admin') {
+                document.getElementById('nav-admin-btn').className = activeClass;
+                document.getElementById('nav-kiosk-btn').className = inactiveClass;
+                document.getElementById('mob-admin-btn').className = mobActive;
+                document.getElementById('mob-kiosk-btn').className = mobInactive;
+            } else {
+                document.getElementById('nav-kiosk-btn').className = activeClass;
+                document.getElementById('nav-admin-btn').className = inactiveClass;
+                document.getElementById('mob-kiosk-btn').className = mobActive;
+                document.getElementById('mob-admin-btn').className = mobInactive;
+            }
+        }
+
+        function checkKioskParticipant() {
+            const isEn = state.lang === 'en';
+            if (!state.results || state.results.length === 0) {
+                showToast(isEn ? 'No active draw found.' : 'Δεν υπάρχει ενεργή κλήρωση.', 'warning');
+                return;
+            }
+
+            const input = document.getElementById('kiosk-email-input');
+            const query = input.value.trim().toLowerCase();
+            if (!query) {
+                showToast(isEn ? 'Please enter your email or name.' : 'Πληκτρολογήστε το email ή το όνομά σας.', 'warning');
+                input.focus();
+                return;
+            }
+
+            const resIndex = state.results.findIndex(r =>
+                (r.participant.email && r.participant.email.toLowerCase() === query) ||
+                (r.participant.name && r.participant.name.toLowerCase() === query)
+            );
+            if (resIndex === -1) {
+                showToast(isEn ? 'Participant not found in list.' : 'Δεν βρέθηκε στη λίστα συμμετεχόντων.', 'error');
+                return;
+            }
+
+            const res = state.results[resIndex];
+            if (res.viewed && state.adminPin) {
+                showToast(isEn ? 'Already viewed! Ask the organizer for assistance.' : 'Έχει ήδη προβληθεί! Ζητήστε βοήθεια από τον διοργανωτή.', 'warning');
+                input.value = '';
+                return;
+            }
+
+            state.results[resIndex].viewed = true;
+            saveState();
+            updateKioskCounter();
+
+            uiState.activeRevealIndex = resIndex;
+            const displayName = res.participant.name
+                ? (res.participant.email ? `${res.participant.name} (${res.participant.email})` : res.participant.name)
+                : res.participant.email;
+
+            document.getElementById('reveal-participant-name').textContent = displayName;
+            document.getElementById('reveal-category-text').textContent = res.category;
+
+            input.value = '';
+            const modal = document.getElementById('reveal-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 60, origin: { y: 0.65 } });
+        }
+
+        function closeAndLockReveal() {
+            uiState.activeRevealIndex = null;
+            document.getElementById('reveal-category-text').textContent = '••••••••';
+            closeModal('reveal-modal');
+            document.getElementById('kiosk-email-input').value = '';
+            document.getElementById('kiosk-email-input').focus();
+        }
+
+        function updateKioskCounter() {
+            const total = state.results.length;
+            const viewed = state.results.filter(r => r.viewed).length;
+            document.getElementById('kiosk-viewed-counter').textContent = `${viewed} / ${total}`;
+        }
+
+        // --- TOAST & MODALS ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-y-4 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span class="flex-1">${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-4', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+            cancelBtn.onclick = cleanup;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openModal(id) {
+            if (id === 'email-template-modal') {
+                document.getElementById('email-subject-input').value = state.emailTemplate.subject;
+                document.getElementById('email-body-input').value = state.emailTemplate.body;
+            }
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function saveEmailTemplate() {
+            const isEn = state.lang === 'en';
+            const subject = document.getElementById('email-subject-input').value.trim();
+            const body = document.getElementById('email-body-input').value.trim();
+            if (!subject || !body) {
+                showToast(isEn ? 'Subject and body cannot be empty.' : 'Το θέμα και το κείμενο δεν μπορούν να είναι κενά.', 'warning');
+                return;
+            }
+            state.emailTemplate = { subject, body };
+            saveState();
+            closeModal('email-template-modal');
+            showToast(isEn ? 'Email template saved!' : 'Το πρότυπο αποθηκεύτηκε!', 'success');
+        }
+
+        function resetEmailTemplate() {
+            const tplSet = state.appMode === 'santa' ? DEFAULT_SANTA_TEMPLATES : DEFAULT_EMAIL_TEMPLATES;
+            state.emailTemplate = { ...(tplSet[state.lang] || tplSet.en) };
+            document.getElementById('email-subject-input').value = state.emailTemplate.subject;
+            document.getElementById('email-body-input').value = state.emailTemplate.body;
+            saveState();
+        }
+
+        // --- CATEGORIES MANAGEMENT ---
+        function autoFillMissingCategories() {
+            const missing = state.participants.length - state.categories.length;
+            if (missing <= 0) return;
+
+            const prefix = document.getElementById('auto-cat-prefix').value.trim() || (state.lang === 'en' ? 'Category' : 'Κατηγορία');
+            let counter = state.categories.length + 1;
+            let added = 0;
+
+            while (added < missing) {
+                const candidate = `${prefix} ${counter}`;
+                if (!state.categories.includes(candidate)) {
+                    state.categories.push(candidate);
+                    added++;
+                }
+                counter++;
+            }
+            saveState();
+            renderCategories();
+        }
+
+        function generateAutoCategories() {
+            const isEn = state.lang === 'en';
+            const prefix = document.getElementById('auto-cat-prefix').value.trim() || (isEn ? 'Category' : 'Κατηγορία');
+            const count = parseInt(document.getElementById('auto-cat-count').value, 10);
+
+            if (isNaN(count) || count < 1 || count > 200) {
+                showToast(isEn ? 'Enter a valid number (1 - 200).' : 'Εισάγετε έγκυρο αριθμό (1 - 200).', 'warning');
+                return;
+            }
+
+            let added = 0;
+            for (let i = 1; i <= count; i++) {
+                const name = `${prefix} ${i}`;
+                if (!state.categories.includes(name)) {
+                    state.categories.push(name);
+                    added++;
+                }
+            }
+            saveState();
+            renderCategories();
+            showToast(isEn ? `Generated ${added} categories.` : `Δημιουργήθηκαν ${added} κατηγορίες.`, 'success');
+        }
+
+        function addSingleCategory() {
+            const isEn = state.lang === 'en';
+            const input = document.getElementById('single-cat-input');
+            const raw = input.value.trim();
+            if (!raw) return;
+
+            const items = raw.split(',').map(s => s.trim()).filter(Boolean);
+            let added = 0;
+            items.forEach(item => {
+                if (!state.categories.includes(item)) {
+                    state.categories.push(item);
+                    added++;
+                }
+            });
+
+            input.value = '';
+            saveState();
+            renderCategories();
+            if (added > 0) {
+                showToast(isEn ? `Added ${added} item(s).` : `Προστέθηκαν ${added} κατηγορίες.`, 'success');
+            }
+        }
+
+        function removeCategory(index) {
+            state.categories.splice(index, 1);
+            saveState();
+            renderCategories();
+        }
+
+        function editCategory(index) {
+            const current = state.categories[index];
+            const listEl = document.getElementById('categories-list');
+            const itemEl = listEl.children[index];
+            if (!itemEl) return;
+
+            itemEl.innerHTML = `
+                <input type="text" id="edit-cat-input-${index}" value="${escapeHTML(current)}"
+                    class="flex-1 px-2.5 py-1 text-sm rounded-lg border border-indigo-400 outline-none bg-white"
+                    onkeydown="if(event.key==='Enter') saveEditedCategory(${index}); if(event.key==='Escape') renderCategories();">
+                <button onclick="saveEditedCategory(${index})" class="text-emerald-600 hover:text-emerald-700 p-1.5 cursor-pointer">
+                    <i class="fa-solid fa-check"></i>
+                </button>
+            `;
+            const input = document.getElementById(`edit-cat-input-${index}`);
+            input.focus();
+            input.select();
+        }
+
+        function saveEditedCategory(index) {
+            const input = document.getElementById(`edit-cat-input-${index}`);
+            if (!input) return;
+            const newVal = input.value.trim();
+            if (newVal) {
+                state.categories[index] = newVal;
+                saveState();
+            }
+            renderCategories();
+        }
+
+        function clearCategories() {
+            if (state.categories.length === 0) return;
+            const isEn = state.lang === 'en';
+            showConfirm(isEn ? 'Clear Categories' : 'Καθαρισμός Κατηγοριών', isEn ? 'Delete all categories?' : 'Διαγραφή όλων των κατηγοριών;', () => {
+                state.categories = [];
+                saveState();
+                renderCategories();
+            });
+        }
+
+        function renderCategories() {
+            const listEl = document.getElementById('categories-list');
+            const badge = document.getElementById('categories-count-badge');
+            const isEn = state.lang === 'en';
+            badge.textContent = state.categories.length;
+
+            if (state.categories.length === 0) {
+                listEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-400 py-8 text-center">
+                        <i class="fa-regular fa-folder-open text-2xl mb-2 opacity-60"></i>
+                        <p class="text-xs">${isEn ? 'No categories yet.<br>Use quick generate or add one above.' : 'Δεν υπάρχουν κατηγορίες ακόμα.<br>Χρησιμοποιήστε τη γρήγορη δημιουργία.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = state.categories.map((cat, idx) => `
+                <div class="group flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200/70 hover:border-indigo-300 transition-all shadow-2xs">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="editCategory(${idx})">
+                        <span class="w-5 h-5 rounded-md bg-indigo-50 text-indigo-600 text-[11px] font-bold flex items-center justify-center shrink-0">
+                            ${idx + 1}
+                        </span>
+                        <span class="text-sm font-medium text-slate-700 truncate">${escapeHTML(cat)}</span>
+                    </div>
+                    <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100">
+                        <button onclick="editCategory(${idx})" class="text-slate-400 hover:text-indigo-600 p-1 rounded cursor-pointer">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="removeCategory(${idx})" class="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- PARTICIPANTS MANAGEMENT ---
+        function switchParticipantTab(tab) {
+            const singleBtn = document.getElementById('tab-single-btn');
+            const bulkBtn = document.getElementById('tab-bulk-btn');
+            const singlePanel = document.getElementById('panel-single-participant');
+            const bulkPanel = document.getElementById('panel-bulk-participant');
+
+            if (tab === 'single') {
+                singleBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm transition-all cursor-pointer';
+                bulkBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+                singlePanel.classList.remove('hidden');
+                bulkPanel.classList.add('hidden');
+            } else {
+                bulkBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm transition-all cursor-pointer';
+                singleBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+                bulkPanel.classList.remove('hidden');
+                singlePanel.classList.add('hidden');
+            }
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function addSingleParticipant() {
+            const isEn = state.lang === 'en';
+            const isSanta = state.appMode === 'santa';
+            const emailInput = document.getElementById('part-email-input');
+            const nameInput = document.getElementById('part-name-input');
+            const email = emailInput.value.trim().toLowerCase();
+            const name = nameInput.value.trim();
+
+            if (isSanta) {
+                if (!email && !name) {
+                    showToast(isEn ? 'Enter a Name or an Email address.' : 'Εισάγετε Όνομα ή Email.', 'warning');
+                    nameInput.focus();
+                    return;
+                }
+                if (email && !isValidEmail(email)) {
+                    showToast(isEn ? 'Enter a valid email address.' : 'Εισάγετε έγκυρο email.', 'warning');
+                    emailInput.focus();
+                    return;
+                }
+                if (email && state.participants.some(p => p.email && p.email === email)) {
+                    showToast(isEn ? 'This email is already in the list.' : 'Αυτό το email υπάρχει ήδη.', 'warning');
+                    return;
+                }
+                if (!email && name && state.participants.some(p => !p.email && p.name.toLowerCase() === name.toLowerCase())) {
+                    showToast(isEn ? 'This name is already in the list.' : 'Αυτό το όνομα υπάρχει ήδη.', 'warning');
+                    return;
+                }
+            } else {
+                if (!email || !isValidEmail(email)) {
+                    showToast(isEn ? 'Enter a valid email address.' : 'Εισάγετε έγκυρο email.', 'warning');
+                    emailInput.focus();
+                    return;
+                }
+                if (state.participants.some(p => p.email === email)) {
+                    showToast(isEn ? 'This email is already in the list.' : 'Αυτό το email υπάρχει ήδη.', 'warning');
+                    return;
+                }
+            }
+
+            state.participants.push({
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+                email,
+                name
+            });
+
+            emailInput.value = '';
+            nameInput.value = '';
+            (isSanta && !email ? nameInput : emailInput).focus();
+            saveState();
+            renderParticipants();
+            renderSantaPanel();
+        }
+
+        function processBulkParticipants() {
+            const isEn = state.lang === 'en';
+            const isSanta = state.appMode === 'santa';
+            const textarea = document.getElementById('bulk-emails-textarea');
+            const rawText = textarea.value.trim();
+            if (!rawText) return;
+
+            const tokens = rawText.split(/[\n,;]+/).map(t => t.trim()).filter(Boolean);
+            let addedCount = 0;
+
+            tokens.forEach(token => {
+                const angleMatch = token.match(/^(.*?)<([^>]+)>$/);
+                let extractedEmail = '';
+                let extractedName = '';
+
+                if (angleMatch) {
+                    extractedName = angleMatch[1].replace(/["']/g, '').trim();
+                    extractedEmail = angleMatch[2].trim().toLowerCase();
+                } else {
+                    const parts = token.split(/\s+/);
+                    const emailPart = parts.find(p => isValidEmail(p));
+                    if (emailPart) {
+                        extractedEmail = emailPart.toLowerCase();
+                        extractedName = parts.filter(p => p !== emailPart).join(' ').replace(/["']/g, '').trim();
+                    } else if (isSanta) {
+                        extractedName = token.replace(/["']/g, '').trim();
+                    } else {
+                        extractedEmail = token.toLowerCase();
+                    }
+                }
+
+                if (isValidEmail(extractedEmail) && !state.participants.some(p => p.email === extractedEmail)) {
+                    state.participants.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+                        email: extractedEmail,
+                        name: extractedName
+                    });
+                    addedCount++;
+                } else if (isSanta && !extractedEmail && extractedName && !state.participants.some(p => p.name.toLowerCase() === extractedName.toLowerCase())) {
+                    state.participants.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+                        email: '',
+                        name: extractedName
+                    });
+                    addedCount++;
+                }
+            });
+
+            textarea.value = '';
+            saveState();
+            renderParticipants();
+            renderSantaPanel();
+            showToast(isEn ? `Added ${addedCount} participants.` : `Προστέθηκαν ${addedCount} συμμετέχοντες.`, addedCount > 0 ? 'success' : 'warning');
+            if (addedCount > 0) switchParticipantTab('single');
+        }
+
+        function removeParticipant(id) {
+            state.participants = state.participants.filter(p => String(p.id) !== String(id));
+            saveState();
+            renderParticipants();
+            renderSantaPanel();
+        }
+
+        function clearParticipants() {
+            if (state.participants.length === 0) return;
+            const isEn = state.lang === 'en';
+            showConfirm(isEn ? 'Clear Participants' : 'Καθαρισμός Συμμετεχόντων', isEn ? 'Delete all participants?' : 'Διαγραφή όλων των συμμετεχόντων;', () => {
+                state.participants = [];
+                saveState();
+                renderParticipants();
+                renderSantaPanel();
+            });
+        }
+
+        function renderParticipants() {
+            const listEl = document.getElementById('participants-list');
+            const badge = document.getElementById('participants-count-badge');
+            const isEn = state.lang === 'en';
+            badge.textContent = state.participants.length;
+
+            if (state.participants.length === 0) {
+                listEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-400 py-8 text-center">
+                        <i class="fa-regular fa-envelope text-2xl mb-2 opacity-60"></i>
+                        <p class="text-xs">${isEn ? 'No participants yet.<br>Add emails individually or via bulk paste.' : 'Δεν υπάρχουν συμμετέχοντες ακόμα.<br>Προσθέστε emails.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = state.participants.map((p, idx) => `
+                <div class="group flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200/70 hover:border-emerald-300 transition-all shadow-2xs">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center shrink-0">
+                            ${idx + 1}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                ${p.name ? `<p class="text-xs font-bold text-slate-800 truncate">${escapeHTML(p.name)}</p>` : ''}
+                                ${p.isOrganizer ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded">${isEn ? 'Organizer' : 'Διοργανωτής'}</span>` : ''}
+                            </div>
+                            ${p.email
+                                ? `<p class="text-xs ${p.name ? 'text-slate-500' : 'font-medium text-slate-700'} truncate">${escapeHTML(p.email)}</p>`
+                                : `<p class="text-[11px] text-amber-600 font-medium truncate">${isEn ? 'No email (will claim via link)' : 'Χωρίς email (θα μπει μέσω link)'}</p>`
+                            }
+                        </div>
+                    </div>
+                    <button onclick="removeParticipant('${escapeHTML(String(p.id))}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded transition-colors cursor-pointer">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function updateDrawValidationMessage() {
+            const msgEl = document.getElementById('draw-status-msg');
+            const warningBanner = document.getElementById('ratio-warning-banner');
+            const warningText = document.getElementById('ratio-warning-text');
+            const drawBtn = document.getElementById('draw-btn');
+            const isEn = state.lang === 'en';
+            const pCount = state.participants.length;
+            const cCount = state.categories.length;
+
+            if (state.appMode === 'santa') {
+                warningBanner.classList.add('hidden');
+                if (pCount < 2) {
+                    drawBtn.disabled = true;
+                    drawBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    msgEl.textContent = isEn
+                        ? 'Add at least 2 participants (3+ recommended) for Secret Santa.'
+                        : 'Προσθέστε τουλάχιστον 2 συμμετέχοντες (προτείνονται 3+) για Secret Santa.';
+                } else {
+                    drawBtn.disabled = false;
+                    drawBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    msgEl.innerHTML = `<span class="text-rose-600 font-medium"><i class="fa-solid fa-sleigh mr-1"></i>${isEn ? `Ready for Secret Santa! ${pCount} participants & ${state.santa.exclusions.length} exclusions.` : `Έτοιμοι για Secret Santa! ${pCount} συμμετέχοντες & ${state.santa.exclusions.length} εξαιρέσεις.`}</span>`;
+                }
+                return;
+            }
+
+            if (pCount === 0 || cCount === 0) {
+                warningBanner.classList.add('hidden');
+                drawBtn.disabled = false;
+                drawBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                msgEl.textContent = isEn ? 'Add at least 1 category and 1 participant.' : 'Προσθέστε τουλάχιστον 1 κατηγορία και 1 συμμετέχοντα.';
+                return;
+            }
+
+            if (state.drawMode === '1to1' && cCount < pCount) {
+                const diff = pCount - cCount;
+                warningBanner.classList.remove('hidden');
+                warningText.textContent = isEn
+                    ? `${pCount} participants & ${cCount} categories. Missing ${diff} categories for 1-to-1 draw.`
+                    : `Έχετε ${pCount} συμμετέχοντες αλλά ${cCount} κατηγορίες. Λείπουν ${diff}.`;
+                drawBtn.disabled = true;
+                drawBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                msgEl.textContent = '';
+            } else {
+                warningBanner.classList.add('hidden');
+                drawBtn.disabled = false;
+                drawBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                msgEl.innerHTML = `<span class="text-emerald-600 font-medium"><i class="fa-solid fa-check-circle mr-1"></i>${isEn ? `Ready! ${pCount} participants & ${cCount} categories.` : `Έτοιμοι! ${pCount} συμμετέχοντες & ${cCount} κατηγορίες.`}</span>`;
+            }
+        }
+
+        // --- DRAW ENGINE ---
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        let isDrawing = false;
+
+        function startDraw() {
+            if (isDrawing) return;
+            const isEn = state.lang === 'en';
+
+            if (state.appMode === 'santa') {
+                if (state.participants.length < 2) {
+                    showToast(isEn ? 'Add at least 2 participants for Secret Santa.' : 'Προσθέστε τουλάχιστον 2 συμμετέχοντες για Secret Santa.', 'error');
+                    return;
+                }
+                const testMatch = solveSecretSantaMatches(state.participants, state.santa.exclusions);
+                if (!testMatch) {
+                    showToast(
+                        isEn ? 'No valid Secret Santa match possible with current exclusions!' : 'Δεν υπάρχει έγκυρος συνδυασμός Secret Santa με αυτές τις εξαιρέσεις!',
+                        'error'
+                    );
+                    return;
+                }
+            } else {
+                if (state.categories.length === 0 || state.participants.length === 0) {
+                    showToast(isEn ? 'Add categories and participants first.' : 'Προσθέστε κατηγορίες και συμμετέχοντες.', 'error');
+                    return;
+                }
+                if (state.drawMode === '1to1' && state.categories.length < state.participants.length) {
+                    showToast(isEn ? 'Not enough categories for 1-to-1 draw.' : 'Δεν επαρκούν οι κατηγορίες για 1-προς-1.', 'error');
+                    return;
+                }
+            }
+
+            isDrawing = true;
+            uiState.adminRevealAll = false;
+
+            const drawBtn = document.getElementById('draw-btn');
+            const overlay = document.getElementById('draw-animation-overlay');
+            const resultsSection = document.getElementById('results-section');
+            const progressBar = document.getElementById('draw-progress-bar');
+            const shuffleStatusEl = document.getElementById('shuffle-status-text');
+
+            drawBtn.disabled = true;
+            resultsSection.classList.add('hidden');
+            overlay.classList.remove('hidden');
+            overlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const messages = state.appMode === 'santa'
+                ? (isEn
+                    ? ['Shuffling Secret Santa hat...', 'Checking exclusions...', 'Encrypting private matches...']
+                    : ['Ανακάτεμα Secret Santa...', 'Έλεγχος εξαιρέσεων...', 'Απόκρυψη αποτελεσμάτων...'])
+                : (isEn
+                    ? ['Shuffling items...', 'Ensuring fair draw...', 'Hiding results on screen...']
+                    : ['Ανακάτεμα...', 'Διασφάλιση δίκαιης κλήρωσης...', 'Απόκρυψη αποτελεσμάτων...']);
+
+            const duration = 1400;
+            const intervalTime = 75;
+            let elapsed = 0;
+
+            const animInterval = setInterval(() => {
+                elapsed += intervalTime;
+                const progress = Math.min((elapsed / duration) * 100, 100);
+                progressBar.style.width = `${progress}%`;
+                const msgIdx = Math.min(Math.floor((elapsed / duration) * messages.length), messages.length - 1);
+                shuffleStatusEl.textContent = messages[msgIdx];
+
+                if (elapsed >= duration) {
+                    clearInterval(animInterval);
+                    finalizeDraw();
+                }
+            }, intervalTime);
+        }
+
+        function finalizeDraw() {
+            const isEn = state.lang === 'en';
+            const drawBtn = document.getElementById('draw-btn');
+            const overlay = document.getElementById('draw-animation-overlay');
+
+            drawBtn.disabled = false;
+            overlay.classList.add('hidden');
+            isDrawing = false;
+
+            if (state.appMode === 'santa') {
+                const matchMap = solveSecretSantaMatches(state.participants, state.santa.exclusions);
+                if (!matchMap) {
+                    showToast(isEn ? 'Could not solve Secret Santa exclusions.' : 'Αδύνατη επίλυση εξαιρέσεων Secret Santa.', 'error');
+                    return;
+                }
+                state.results = state.participants.map(giver => {
+                    const receiver = matchMap.get(String(giver.id));
+                    const matchLabel = receiver.name
+                        ? (receiver.email ? `${receiver.name} (${receiver.email})` : receiver.name)
+                        : receiver.email;
+                    return {
+                        participant: giver,
+                        category: matchLabel,
+                        sent: false,
+                        sendError: false,
+                        viewed: false
+                    };
+                });
+                state.lastDrawTime = new Date().toLocaleTimeString(isEn ? 'en-US' : 'el-GR', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('draw-btn-text').textContent = isEn ? 'Draw Secret Santa Names' : 'Κλήρωση Secret Santa';
+                saveState();
+                renderResults();
+                if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 75, origin: { y: 0.6 } });
+                showToast(isEn ? 'Secret Santa draw complete! Matches are hidden on screen.' : 'Η κλήρωση Secret Santa ολοκληρώθηκε! Τα αποτελέσματα είναι κρυφά.', 'success');
+                document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+
+            const shuffledParticipants = shuffleArray(state.participants);
+            const assignedById = new Map();
+
+            if (state.drawMode === '1to1') {
+                const shuffledCategories = shuffleArray(state.categories);
+                shuffledParticipants.forEach((p, idx) => {
+                    assignedById.set(p.id, shuffledCategories[idx]);
+                });
+            } else {
+                let pool = [];
+                while (pool.length < shuffledParticipants.length) {
+                    pool = pool.concat(shuffleArray(state.categories));
+                }
+                shuffledParticipants.forEach((p, idx) => {
+                    assignedById.set(p.id, pool[idx]);
+                });
+            }
+
+            state.results = state.participants.map(origP => ({
+                participant: origP,
+                category: assignedById.get(origP.id),
+                sent: false,
+                sendError: false,
+                viewed: false
+            }));
+
+            state.lastDrawTime = new Date().toLocaleTimeString(isEn ? 'en-US' : 'el-GR', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('draw-btn-text').textContent = isEn ? 'Run Secret Draw Again' : 'Εκ Νέου Μυστική Κλήρωση';
+            saveState();
+            renderResults();
+
+            if (typeof confetti === 'function') confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+            showToast(isEn ? 'Secret draw complete! Results stay hidden on screen.' : 'Η μυστική κλήρωση ολοκληρώθηκε! Τα αποτελέσματα είναι κρυφά.', 'success');
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // --- RESULTS & ACTIONS ---
+        function toggleAdminRevealAll() {
+            const isEn = state.lang === 'en';
+            if (uiState.adminRevealAll) {
+                uiState.adminRevealAll = false;
+                renderResults();
+                return;
+            }
+            if (state.adminPin) {
+                openPinModal('unlock-reveal');
+            } else {
+                showConfirm(
+                    isEn ? 'Reveal All Results?' : 'Αποκάλυψη Όλων;',
+                    isEn ? 'Make sure participants cannot see your screen.' : 'Βεβαιωθείτε ότι δεν βλέπουν την οθόνη σας οι συμμετέχοντες.',
+                    () => {
+                        uiState.adminRevealAll = true;
+                        renderResults();
+                    }
+                );
+            }
+        }
+
+        function renderResults() {
+            const section = document.getElementById('results-section');
+            const tbody = document.getElementById('results-tbody');
+            const timeBadge = document.getElementById('results-timestamp');
+            const unassignedInfo = document.getElementById('unassigned-cats-info');
+            const toggleBtn = document.getElementById('toggle-reveal-all-btn');
+            const isEn = state.lang === 'en';
+
+            if (!state.results || state.results.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            const groupLinkBtn = document.getElementById('copy-group-link-btn');
+            const shareBanner = document.getElementById('shareable-link-banner');
+            const previewInput = document.getElementById('group-link-preview-input');
+            const isSanta = state.appMode === 'santa';
+            if (groupLinkBtn) {
+                groupLinkBtn.classList.toggle('hidden', !isSanta);
+            }
+            if (shareBanner && previewInput) {
+                if (isSanta) {
+                    previewInput.value = generateGroupClaimUrl();
+                    shareBanner.classList.remove('hidden');
+                } else {
+                    shareBanner.classList.add('hidden');
+                }
+            }
+            if (state.lastDrawTime) {
+                timeBadge.textContent = `${isEn ? 'Time' : 'Ώρα'}: ${state.lastDrawTime}`;
+            }
+
+            unassignedInfo.textContent = isEn
+                ? 'Results are hidden on screen for privacy.'
+                : 'Τα αποτελέσματα είναι κρυμμένα στην οθόνη για μυστικότητα.';
+
+            if (uiState.adminRevealAll) {
+                toggleBtn.innerHTML = `<i class="fa-solid fa-eye-slash"></i><span>${isEn ? 'Hide All' : 'Απόκρυψη Όλων'}</span>`;
+            } else {
+                toggleBtn.innerHTML = `<i class="fa-solid fa-eye"></i><span>${isEn ? 'Reveal All' : 'Αποκάλυψη Όλων'}</span>`;
+            }
+
+            tbody.innerHTML = state.results.map((res, idx) => {
+                const p = res.participant;
+                const hasEmail = Boolean(p.email && isValidEmail(p.email));
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors ${res.sent || res.viewed ? 'bg-emerald-50/20' : ''}">
+                        <td class="py-3.5 px-4 sm:px-6 text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
+                        <td class="py-3.5 px-4 sm:px-6">
+                            ${p.name ? `<p class="font-bold text-slate-800 text-sm">${escapeHTML(p.name)}</p>` : ''}
+                            ${hasEmail
+                                ? `<p class="text-xs font-mono ${p.name ? 'text-slate-500' : 'font-semibold text-slate-700'}">${escapeHTML(p.email)}</p>`
+                                : `<p class="text-xs text-amber-600 font-medium">${isEn ? 'No email (claim via link)' : 'Χωρίς email (μέσω link)'}</p>`
+                            }
+                        </td>
+                        <td class="py-3.5 px-4 sm:px-6">
+                            ${uiState.adminRevealAll
+                                ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                                     <i class="fa-solid fa-gift text-[11px] opacity-75"></i>
+                                     ${escapeHTML(res.category)}
+                                   </span>`
+                                : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 text-slate-500 border border-slate-200 select-none">
+                                     <i class="fa-solid fa-lock text-[10px] text-slate-400"></i>
+                                     ••••••••••••
+                                   </span>`
+                            }
+                        </td>
+                        <td class="py-3.5 px-4 sm:px-6">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${res.sent
+                                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check"></i> ${isEn ? 'Sent ✓' : 'Εστάλη ✓'}</span>`
+                                    : res.sendError
+                                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800"><i class="fa-solid fa-circle-xmark"></i> ${isEn ? 'Error' : 'Σφάλμα'}</span>`
+                                        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-500">${isEn ? 'Not sent' : 'Δεν εστάλη'}</span>`
+                                }
+                                ${res.viewed
+                                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-eye"></i> ${isEn ? 'Viewed' : 'Προβλήθηκε'}</span>`
+                                    : ''
+                                }
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 sm:px-6 text-right">
+                            <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                                <button onclick="copySecretLink(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all cursor-pointer">
+                                    <i class="fa-solid fa-link text-indigo-600"></i>
+                                    <span class="hidden md:inline">Link</span>
+                                </button>
+                                ${hasEmail
+                                    ? `<button id="row-auto-send-${idx}" onclick="sendSingleAutoEmail(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer ${
+                                        res.sent ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                    }">
+                                        <i class="fa-solid ${res.sent ? 'fa-check' : 'fa-paper-plane'}"></i>
+                                        <span>${res.sent ? (isEn ? 'Sent' : 'Εστάλη') : (isEn ? 'Send Email' : 'Αποστολή')}</span>
+                                       </button>`
+                                    : ''
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function sendSingleAutoEmail(index) {
+            const isEn = state.lang === 'en';
+            const btn = document.getElementById(`row-auto-send-${index}`);
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>...</span>`;
+            }
+
+            const ok = await sendViaEmailJSForIndex(index);
+            renderResults();
+
+            const email = state.results[index]?.participant?.email || '';
+            if (ok) {
+                showToast(isEn ? `Email sent to ${email}!` : `Το email εστάλη στο ${email}!`, 'success');
+            } else {
+                showToast(isEn ? `Failed sending to ${email}.` : `Αποτυχία αποστολής στο ${email}.`, 'error');
+            }
+        }
+
+        function copySecretLink(index) {
+            const res = state.results[index];
+            if (!res) return;
+            const isEn = state.lang === 'en';
+            const secretUrl = generateParticipantSecretUrl(res);
+            copyTextRobust(secretUrl);
+            showToast(isEn ? 'Secret link copied!' : 'Το μυστικό link αντιγράφηκε!', 'success');
+        }
+
+        function exportToCSV() {
+            if (!state.results || state.results.length === 0) return;
+            const isEn = state.lang === 'en';
+            const csvRows = [
+                (isEn ? ['#', 'Name', 'Email', 'Assigned Result', 'Secret Link'] : ['Α/Α', 'Όνομα', 'Email', 'Αποτέλεσμα', 'Μυστικό Link']).join(',')
+            ];
+
+            state.results.forEach((res, idx) => {
+                const secretUrl = generateParticipantSecretUrl(res);
+                csvRows.push([
+                    idx + 1,
+                    `"${(res.participant.name || '').replace(/"/g, '""')}"`,
+                    `"${(res.participant.email || '').replace(/"/g, '""')}"`,
+                    `"${(res.category || '').replace(/"/g, '""')}"`,
+                    `"${secretUrl.replace(/"/g, '""')}"`
+                ].join(','));
+            });
+
+            const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `secret_draw_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function confirmClearAll() {
+            const isEn = state.lang === 'en';
+            showConfirm(
+                isEn ? 'Reset All Data' : 'Επαναφορά Όλων',
+                isEn ? 'Delete all categories, participants, and draw results?' : 'Θα διαγραφούν όλα τα δεδομένα. Είστε σίγουροι;',
+                () => {
+                    state.categories = [];
+                    state.participants = [];
+                    state.results = [];
+                    state.lastDrawTime = null;
+                    state.santa.exclusions = [];
+                    uiState.adminRevealAll = false;
+                    localStorage.removeItem(STORAGE_KEY);
+                    applyLanguageUI();
+                    renderAll();
+                }
+            );
+        }
+
+        function renderAll() {
+            renderCategories();
+            renderParticipants();
+            renderSantaPanel();
+            renderResults();
+            updateDrawValidationMessage();
+            updatePinUiBadge();
+            updateEmailJSBadge();
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
