@@ -7,7 +7,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Canvas Confetti -->
@@ -26,15 +26,142 @@
             }
         }
     </script>
+    <!-- Christmas Edition -->
+    <style>
+        /* Festive Christmas Theme & Slow-Roll Reveal Animations */
+        body.christmas-bg {
+            background-color: #fdf9f3;
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(220, 38, 38, 0.08) 0%, transparent 42%),
+                radial-gradient(circle at 90% 12%, rgba(21, 128, 61, 0.08) 0%, transparent 44%),
+                radial-gradient(circle at 50% 88%, rgba(245, 158, 11, 0.08) 0%, transparent 50%);
+        }
+
+        .snow-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -10%;
+            color: rgba(165, 198, 224, 0.65);
+            user-select: none;
+            animation-name: snowfall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes snowfall {
+            0% {
+                transform: translateY(-5vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.9;
+            }
+            90% {
+                opacity: 0.75;
+            }
+            100% {
+                transform: translateY(108vh) translateX(30px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Candy-cane festive border bar */
+        .candy-cane-bar {
+            background: repeating-linear-gradient(
+                -45deg,
+                #dc2626,
+                #dc2626 10px,
+                #ffffff 10px,
+                #ffffff 20px,
+                #15803d 20px,
+                #15803d 30px,
+                #ffffff 30px,
+                #ffffff 40px
+            );
+        }
+
+        /* Twinkling Christmas Lights */
+        @keyframes bulbGlowRed {
+            0%, 100% { opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.9)); }
+            50% { opacity: 0.45; transform: scale(0.92); filter: none; }
+        }
+        @keyframes bulbGlowGreen {
+            0%, 100% { opacity: 0.45; transform: scale(0.92); filter: none; }
+            50% { opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.9)); }
+        }
+        @keyframes bulbGlowGold {
+            0%, 100% { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.95)); }
+            50% { opacity: 0.5; transform: scale(0.9); filter: none; }
+        }
+        .bulb-red { animation: bulbGlowRed 1.8s infinite ease-in-out; }
+        .bulb-green { animation: bulbGlowGreen 1.8s infinite ease-in-out; }
+        .bulb-gold { animation: bulbGlowGold 1.4s infinite ease-in-out; }
+
+        /* Gentle Santa Wave */
+        @keyframes santaFloat {
+            0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+            50% { transform: translateY(-5px) rotate(2deg); }
+        }
+        .santa-float {
+            animation: santaFloat 3.4s ease-in-out infinite;
+        }
+
+        /* Slow-roll slot tick & winner pop animation */
+        @keyframes slotTick {
+            0% {
+                transform: translateY(14px) scale(0.95);
+                opacity: 0.35;
+                filter: blur(1.5px);
+            }
+            100% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+                filter: blur(0);
+            }
+        }
+
+        @keyframes winnerLand {
+            0% {
+                transform: scale(0.82);
+                opacity: 0.4;
+            }
+            55% {
+                transform: scale(1.09);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .animate-slot-tick {
+            animation: slotTick 0.14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .animate-winner-land {
+            animation: winnerLand 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+<body class="christmas-bg text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-rose-100 selection:text-rose-900">
+
+    <!-- Subtle Falling Snowflakes Layer -->
+    <div id="snow-layer" class="snow-container" aria-hidden="true"></div>
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Custom Confirm Modal -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 transform transition-all">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 transform transition-all border-2 border-amber-200">
             <div class="flex items-center gap-3 text-amber-600 mb-3">
                 <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-triangle-exclamation text-lg"></i>
@@ -53,12 +180,12 @@
         </div>
     </div>
 
-    <!-- Paste Link / Code Modal (works even when app is opened locally or in preview) -->
+    <!-- Paste Link / Code Modal -->
     <div id="paste-link-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border-2 border-rose-200">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                 <h3 id="paste-modal-title" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-link text-indigo-600"></i>
+                    <i class="fa-solid fa-link text-rose-600"></i>
                     <span>Open Invite Link / Code</span>
                 </h3>
                 <button onclick="closeModal('paste-link-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
@@ -68,12 +195,12 @@
             <p id="paste-modal-desc" class="text-xs text-slate-600 mb-3 leading-relaxed">
                 Paste the full link (<code>...#group=...</code> or <code>...#secret=...</code>) you received:
             </p>
-            <textarea id="paste-link-input" rows="3" placeholder="https://...#group=..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none text-xs font-mono mb-4"></textarea>
+            <textarea id="paste-link-input" rows="3" placeholder="https://...#group=..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-rose-500 outline-none text-xs font-mono mb-4"></textarea>
             <div class="flex justify-end gap-2.5">
                 <button onclick="closeModal('paste-link-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">
                     Cancel
                 </button>
-                <button onclick="openPastedInviteLink()" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">
+                <button onclick="openPastedInviteLink()" class="px-5 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm cursor-pointer">
                     Open Draw
                 </button>
             </div>
@@ -82,10 +209,10 @@
 
     <!-- Email Template Modal -->
     <div id="email-template-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border-2 border-emerald-200">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                 <h3 id="tpl-modal-title" class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-envelope-open-text text-indigo-600"></i>
+                    <i class="fa-solid fa-envelope-open-text text-emerald-600"></i>
                     <span>Email Message Template</span>
                 </h3>
                 <button onclick="closeModal('email-template-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
@@ -95,11 +222,11 @@
             <div class="space-y-4">
                 <div>
                     <label id="tpl-subject-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Email Subject</label>
-                    <input type="text" id="email-subject-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition-all">
+                    <input type="text" id="email-subject-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all">
                 </div>
                 <div>
                     <label id="tpl-body-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Message Body</label>
-                    <textarea id="email-body-input" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition-all leading-relaxed"></textarea>
+                    <textarea id="email-body-input" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition-all leading-relaxed"></textarea>
                     <p id="tpl-vars-hint" class="text-xs text-slate-500 mt-1.5 leading-relaxed">
                         Tags: <span class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono">{name}</span>,
                         <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-mono">{category}</span>,
@@ -114,7 +241,7 @@
                 <button id="tpl-reset-btn" onclick="resetEmailTemplate()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 transition-colors mr-auto cursor-pointer">
                     Reset Default
                 </button>
-                <button id="tpl-save-btn" onclick="saveEmailTemplate()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer">
+                <button id="tpl-save-btn" onclick="saveEmailTemplate()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-colors cursor-pointer">
                     Save
                 </button>
             </div>
@@ -123,7 +250,7 @@
 
     <!-- Locked EmailJS Info & Test Modal -->
     <div id="emailjs-settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 my-8">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 my-8 border-2 border-emerald-200">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
@@ -154,9 +281,9 @@
                 </div>
             </div>
 
-            <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3.5 mb-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <input type="email" id="ejs-test-email" placeholder="Test recipient email..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-500">
-                <button id="ejs-test-btn" onclick="sendTestEmailJS()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+            <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3.5 mb-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <input type="email" id="ejs-test-email" placeholder="Test recipient email..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-emerald-500">
+                <button id="ejs-test-btn" onclick="sendTestEmailJS()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
                     <i class="fa-solid fa-vial"></i>
                     <span id="ejs-test-btn-label">Send Test Email</span>
                 </button>
@@ -172,17 +299,17 @@
 
     <!-- Batch EmailJS Progress Modal -->
     <div id="batch-progress-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border-2 border-emerald-200">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-paper-plane text-emerald-600"></i>
+                    <i class="fa-solid fa-sleigh text-rose-600"></i>
                     <span id="batch-progress-title">Sending Emails...</span>
                 </h3>
                 <span id="batch-progress-counter" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">0 / 0</span>
             </div>
 
             <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-4 border border-slate-200/70">
-                <div id="batch-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                <div id="batch-progress-bar" class="h-full bg-gradient-to-r from-rose-600 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
             </div>
 
             <div id="batch-progress-list" class="max-h-64 overflow-y-auto border border-slate-100 rounded-xl p-2.5 bg-slate-50 space-y-1.5 text-xs mb-5"></div>
@@ -200,7 +327,7 @@
 
     <!-- Admin PIN Modal -->
     <div id="pin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center border-2 border-amber-200">
             <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
                 <i class="fa-solid fa-lock text-xl"></i>
             </div>
@@ -209,7 +336,7 @@
 
             <input type="password" id="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••"
                 onkeydown="if(event.key==='Enter') submitPinModal()"
-                class="w-40 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none mb-5">
+                class="w-40 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none mb-5">
 
             <div class="flex gap-2.5">
                 <button id="pin-cancel-btn" onclick="closeModal('pin-modal')" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
@@ -218,54 +345,110 @@
                 <button id="pin-remove-btn" onclick="removeAdminPin()" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer">
                     Disable
                 </button>
-                <button id="pin-submit-btn" onclick="submitPinModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer">
+                <button id="pin-submit-btn" onclick="submitPinModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition-colors cursor-pointer">
                     Confirm
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Kiosk Individual Reveal Modal -->
+    <!-- Kiosk Individual Reveal Modal with Santa Claus SVG -->
     <div id="reveal-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200">
-            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-600 via-purple-500 to-emerald-500"></div>
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden border-2 border-amber-300">
+            <div class="absolute top-0 left-0 w-full h-2.5 candy-cane-bar"></div>
 
-            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-                <i class="fa-solid fa-envelope-circle-check text-2xl"></i>
+            <!-- Cute Animated Santa Claus SVG -->
+            <div class="w-24 h-24 mx-auto mb-2 santa-float">
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <!-- Hat -->
+                    <path d="M28 52 C28 24, 72 14, 92 36 C82 36, 76 42, 78 52 Z" fill="#dc2626"/>
+                    <circle cx="94" cy="38" r="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                    <!-- Face -->
+                    <circle cx="60" cy="64" r="24" fill="#fed7aa"/>
+                    <!-- Hat Trim -->
+                    <rect x="30" y="45" width="60" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                    <!-- Eyes -->
+                    <circle cx="51" cy="61" r="2.7" fill="#1e293b"/>
+                    <circle cx="69" cy="61" r="2.7" fill="#1e293b"/>
+                    <!-- Rosy Cheeks -->
+                    <circle cx="44" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                    <circle cx="76" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                    <!-- Beard -->
+                    <path d="M35 66 C32 92, 46 106, 60 106 C74 106, 88 92, 85 66 C78 74, 42 74, 35 66 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                    <!-- Mustache -->
+                    <path d="M44 73 C50 69, 58 72, 60 75 C62 72, 70 69, 76 73 C72 79, 63 78, 60 76 C57 78, 48 79, 44 73 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                    <!-- Nose -->
+                    <circle cx="60" cy="67" r="4.5" fill="#ef4444"/>
+                </svg>
             </div>
-            <p id="reveal-for-label" class="text-xs font-bold uppercase tracking-wider text-slate-400">Private Result For</p>
+
+            <p id="reveal-for-label" class="text-xs font-bold uppercase tracking-wider text-rose-600">🎅 Ho Ho Ho! Private Result For</p>
             <h3 id="reveal-participant-name" class="text-lg font-extrabold text-slate-900 mt-0.5 break-all">user@example.com</h3>
 
-            <div class="my-6 p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-emerald-50 border-2 border-indigo-200/80 shadow-inner">
-                <span id="reveal-cat-caption" class="block text-xs font-semibold text-indigo-600 mb-1.5">Your assigned category is:</span>
-                <div id="reveal-category-text" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    Category
+            <div class="my-5 p-6 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50/80 to-emerald-50 border-2 border-amber-300 shadow-inner relative overflow-hidden">
+                <div class="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 mb-2">
+                    <i class="fa-solid fa-holly-berry text-rose-600"></i>
+                    <span id="reveal-cat-caption">Your assigned category is:</span>
+                    <i class="fa-solid fa-snowflake text-sky-500"></i>
+                </div>
+                <div class="min-h-[3.25rem] flex items-center justify-center">
+                    <div id="reveal-category-text" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                        Category
+                    </div>
                 </div>
             </div>
 
-            <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 mb-6 text-left flex items-start gap-2.5">
+            <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 mb-5 text-left flex items-start gap-2.5">
                 <i class="fa-solid fa-eye-slash text-amber-600 mt-0.5 text-sm"></i>
                 <p id="reveal-warning-text" class="text-xs text-amber-800 leading-relaxed">
                     <strong>Important:</strong> Press the button below to lock and hide your result before the next person uses this screen.
                 </p>
             </div>
 
-            <button onclick="closeAndLockReveal()" class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <button onclick="closeAndLockReveal()" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-700 via-red-600 to-emerald-700 hover:from-rose-800 hover:to-emerald-800 text-white font-bold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-lock"></i>
                 <span id="reveal-lock-btn-label">Close & Hide</span>
             </button>
         </div>
     </div>
 
-    <!-- Header -->
-    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+    <!-- Header with Santa Badge & Twinkling Christmas Lights -->
+    <header class="bg-white/95 backdrop-blur-md border-b-2 border-rose-200/80 sticky top-0 z-30 shadow-sm">
+        <div class="h-1.5 w-full candy-cane-bar"></div>
+        <!-- Twinkling Christmas Lights Strip -->
+        <div class="bg-gradient-to-r from-red-950 via-emerald-950 to-red-950 py-1 px-4 flex items-center justify-around overflow-hidden border-b border-amber-400/30" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 bulb-red"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 bulb-gold"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 bulb-green"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 bulb-red"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 bulb-gold"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 bulb-green"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 bulb-red"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 bulb-gold"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 bulb-green"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 bulb-red"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 bulb-gold"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 bulb-green"></span>
+        </div>
+
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
-                    <i class="fa-solid fa-shuffle text-lg"></i>
+                <!-- Mini Santa SVG Avatar in Header -->
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 via-red-600 to-emerald-700 flex items-center justify-center shadow-md shadow-rose-200 shrink-0 relative border border-amber-300/60">
+                    <svg viewBox="0 0 100 100" class="w-9 h-9">
+                        <path d="M22 44 C22 20, 62 12, 78 30 C70 30, 65 35, 66 44 Z" fill="#fecaca"/>
+                        <circle cx="80" cy="32" r="6" fill="#ffffff"/>
+                        <circle cx="50" cy="54" r="20" fill="#fed7aa"/>
+                        <rect x="25" y="38" width="50" height="9" rx="4.5" fill="#ffffff"/>
+                        <circle cx="43" cy="51" r="2.3" fill="#1e293b"/>
+                        <circle cx="57" cy="51" r="2.3" fill="#1e293b"/>
+                        <path d="M29 56 C27 78, 38 89, 50 89 C62 89, 73 78, 71 56 C65 62, 35 62, 29 56 Z" fill="#ffffff"/>
+                        <circle cx="50" cy="57" r="3.8" fill="#ef4444"/>
+                    </svg>
+                    <span class="absolute -top-1 -right-1 text-[11px]">🎄</span>
                 </div>
                 <div class="min-w-0">
-                    <h1 id="app-main-title" class="text-base sm:text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-emerald-600 leading-tight truncate">
+                    <h1 id="app-main-title" class="text-base sm:text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-rose-700 via-red-600 to-emerald-700 leading-tight truncate">
                         Secret Category Draw
                     </h1>
                     <p id="app-main-subtitle" class="text-xs text-slate-500 hidden sm:block truncate">1-to-1 or multiple draw & private results</p>
@@ -275,7 +458,7 @@
             <!-- Language Switcher + Mode Switcher + Actions -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80" title="Language / Γλώσσα">
-                    <button type="button" id="lang-en-btn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer">
+                    <button type="button" id="lang-en-btn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-rose-700 shadow-2xs transition-all cursor-pointer">
                         EN
                     </button>
                     <button type="button" id="lang-el-btn" onclick="setLanguage('el')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
@@ -285,15 +468,15 @@
 
                 <div id="header-actions" class="flex items-center gap-1.5 sm:gap-2">
                     <div class="hidden md:flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
-                        <button id="nav-admin-btn" onclick="requestSwitchToAdmin()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                        <button id="nav-admin-btn" onclick="requestSwitchToAdmin()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-shield-halved"></i> <span id="nav-admin-label">Admin</span>
                         </button>
                         <button id="nav-kiosk-btn" onclick="switchToKioskMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-user-secret text-emerald-600"></i> <span id="nav-kiosk-label">Participant</span>
+                            <i class="fa-solid fa-gift text-emerald-600"></i> <span id="nav-kiosk-label">Participant</span>
                         </button>
                     </div>
 
-                    <button onclick="openModal('paste-link-modal')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all flex items-center gap-1.5 cursor-pointer" title="Paste Invite Link">
+                    <button onclick="openModal('paste-link-modal')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all flex items-center gap-1.5 cursor-pointer" title="Paste Invite Link">
                         <i class="fa-solid fa-link"></i>
                         <span id="open-link-btn-label" class="hidden xl:inline">Open Link</span>
                     </button>
@@ -305,7 +488,7 @@
                         <i class="fa-solid fa-key text-amber-500"></i>
                         <span id="pin-status-label" class="hidden xl:inline">Set PIN</span>
                     </button>
-                    <button onclick="openModal('email-template-modal')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                    <button onclick="openModal('email-template-modal')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 transition-all flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-envelope-open-text"></i>
                         <span id="template-btn-label" class="hidden xl:inline">Email Template</span>
                     </button>
@@ -319,11 +502,11 @@
 
         <!-- Mobile Mode Switcher Bar -->
         <div id="mobile-mode-bar" class="md:hidden bg-slate-100 px-4 py-2 border-t border-slate-200/80 flex gap-2">
-            <button id="mob-admin-btn" onclick="requestSwitchToAdmin()" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs flex items-center justify-center gap-1.5">
+            <button id="mob-admin-btn" onclick="requestSwitchToAdmin()" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-xs flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-shield-halved"></i> <span id="mob-admin-label">Admin</span>
             </button>
             <button id="mob-kiosk-btn" onclick="switchToKioskMode()" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user-secret text-emerald-600"></i> <span id="mob-kiosk-label">Participant</span>
+                <i class="fa-solid fa-gift text-emerald-600"></i> <span id="mob-kiosk-label">Participant</span>
             </button>
         </div>
     </header>
@@ -332,16 +515,30 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
         <!-- VIEW A: PARTICIPANT (KIOSK MODE & SECRET LINK) -->
-        <div id="participant-view" class="hidden max-w-xl mx-auto my-4 sm:my-10">
+        <div id="participant-view" class="hidden max-w-xl mx-auto my-4 sm:my-10 relative z-20">
 
             <!-- Sub-view 0: Group Claim Link (#group=...) -->
-            <div id="group-claim-card" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-10">
+            <div id="group-claim-card" class="hidden bg-white rounded-3xl shadow-xl border-2 border-rose-200/80 p-6 sm:p-10 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 candy-cane-bar"></div>
                 <div class="text-center mb-6">
-                    <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
-                        <i class="fa-solid fa-sleigh text-2xl"></i>
+                    <!-- Santa Claus Illustration -->
+                    <div class="w-24 h-24 mx-auto mb-2 santa-float">
+                        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+                            <path d="M28 52 C28 24, 72 14, 92 36 C82 36, 76 42, 78 52 Z" fill="#dc2626"/>
+                            <circle cx="94" cy="38" r="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <circle cx="60" cy="64" r="24" fill="#fed7aa"/>
+                            <rect x="30" y="45" width="60" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <circle cx="51" cy="61" r="2.7" fill="#1e293b"/>
+                            <circle cx="69" cy="61" r="2.7" fill="#1e293b"/>
+                            <circle cx="44" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                            <circle cx="76" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                            <path d="M35 66 C32 92, 46 106, 60 106 C74 106, 88 92, 85 66 C78 74, 42 74, 35 66 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <path d="M44 73 C50 69, 58 72, 60 75 C62 72, 70 69, 76 73 C72 79, 63 78, 60 76 C57 78, 48 79, 44 73 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                            <circle cx="60" cy="67" r="4.5" fill="#ef4444"/>
+                        </svg>
                     </div>
-                    <span id="group-claim-badge" class="inline-block px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-2">
-                        Secret Santa Group
+                    <span id="group-claim-badge" class="inline-block px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70 text-xs font-bold mb-2">
+                        🎅 Secret Santa Group
                     </span>
                     <h2 id="group-claim-event-title" class="text-2xl font-extrabold text-slate-900">Secret Santa</h2>
                     <p id="group-claim-meta" class="text-xs text-slate-500 mt-1"></p>
@@ -359,7 +556,7 @@
                         <label id="group-claim-email-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email *</label>
                         <input type="email" id="group-claim-email-input" onkeydown="if(event.key==='Enter') requestGroupVerificationCode()" placeholder="name@example.com" class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base transition-all">
                     </div>
-                    <button type="button" id="group-send-otp-btn" onclick="requestGroupVerificationCode()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-700 hover:to-indigo-700 text-white font-extrabold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <button type="button" id="group-send-otp-btn" onclick="requestGroupVerificationCode()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-emerald-600 hover:from-rose-700 hover:to-emerald-700 text-white font-extrabold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-paper-plane"></i>
                         <span id="group-claim-btn-label">Send Verification Code</span>
                     </button>
@@ -367,37 +564,39 @@
 
                 <!-- Step 2: 4-Digit Email OTP Verification for Group Link -->
                 <div id="group-otp-step" class="hidden space-y-4 text-center">
-                    <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
-                        <i class="fa-solid fa-envelope-circle-check text-indigo-600 mr-1"></i>
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                        <i class="fa-solid fa-envelope-circle-check text-emerald-600 mr-1"></i>
                         <span id="group-otp-sent-msg">We sent a 4-digit verification code to your email.</span>
                     </div>
                     <div>
                         <label id="group-otp-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Enter 4-Digit Code</label>
                         <input type="text" id="group-otp-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••"
                             onkeydown="if(event.key==='Enter') verifyGroupOtpAndReveal()"
-                            class="w-44 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            class="w-44 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-2xl border-2 border-rose-300 focus:border-rose-600 focus:ring-2 focus:ring-rose-200 outline-none">
                     </div>
                     <button type="button" onclick="verifyGroupOtpAndReveal()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        <i class="fa-solid fa-gift"></i>
                         <span id="group-verify-btn-label">Verify & Reveal Match</span>
                     </button>
                     <div class="flex items-center justify-between text-xs pt-1">
                         <button type="button" onclick="resetGroupClaimCard()" class="text-slate-500 hover:text-slate-800 font-medium cursor-pointer">
                             &larr; <span id="group-otp-back-label">Change Email / Name</span>
                         </button>
-                        <button type="button" onclick="requestGroupVerificationCode()" class="text-indigo-600 hover:underline font-semibold cursor-pointer">
+                        <button type="button" onclick="requestGroupVerificationCode()" class="text-rose-600 hover:underline font-semibold cursor-pointer">
                             <span id="group-otp-resend-label">Resend Code</span>
                         </button>
                     </div>
                 </div>
 
                 <div id="group-claim-result-box" class="hidden space-y-5 text-center mt-2">
-                    <div class="p-6 rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 border-2 border-rose-200">
-                        <span id="group-claim-for-label" class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-1">You Are Secret Santa For</span>
-                        <div id="group-claim-match-text" class="text-2xl sm:text-3xl font-black text-slate-900"></div>
+                    <div class="p-6 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-emerald-50 border-2 border-amber-300 shadow-inner">
+                        <span id="group-claim-for-label" class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-2">🎁 You Are Secret Santa For</span>
+                        <div class="min-h-[3rem] flex items-center justify-center">
+                            <div id="group-claim-match-text" class="text-2xl sm:text-3xl font-black text-slate-900"></div>
+                        </div>
                     </div>
                     <p id="group-claim-email-sent-note" class="text-xs text-emerald-700 font-medium hidden"></p>
-                    <button type="button" onclick="resetGroupClaimCard()" class="w-full py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                    <button type="button" onclick="resetGroupClaimCard()" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-rose-700 to-emerald-700 hover:from-rose-800 hover:to-emerald-800 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-eye-slash"></i>
                         <span id="group-claim-hide-label">Hide & Lock</span>
                     </button>
@@ -405,14 +604,28 @@
             </div>
 
             <!-- Sub-view 1: Private URL Hash (#secret=...) -->
-            <div id="secret-link-card" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-10 text-center">
-                <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-4">
-                    <i class="fa-solid fa-user-shield text-2xl"></i>
+            <div id="secret-link-card" class="hidden bg-white rounded-3xl shadow-xl border-2 border-emerald-200/80 p-6 sm:p-10 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 candy-cane-bar"></div>
+                <!-- Santa Claus Illustration -->
+                <div class="w-24 h-24 mx-auto mb-2 santa-float">
+                    <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+                        <path d="M28 52 C28 24, 72 14, 92 36 C82 36, 76 42, 78 52 Z" fill="#dc2626"/>
+                        <circle cx="94" cy="38" r="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                        <circle cx="60" cy="64" r="24" fill="#fed7aa"/>
+                        <rect x="30" y="45" width="60" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                        <circle cx="51" cy="61" r="2.7" fill="#1e293b"/>
+                        <circle cx="69" cy="61" r="2.7" fill="#1e293b"/>
+                        <circle cx="44" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                        <circle cx="76" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                        <path d="M35 66 C32 92, 46 106, 60 106 C74 106, 88 92, 85 66 C78 74, 42 74, 35 66 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                        <path d="M44 73 C50 69, 58 72, 60 75 C62 72, 70 69, 76 73 C72 79, 63 78, 60 76 C57 78, 48 79, 44 73 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                        <circle cx="60" cy="67" r="4.5" fill="#ef4444"/>
+                    </svg>
                 </div>
-                <span id="link-badge-text" class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
-                    Private Draw Envelope
+                <span id="link-badge-text" class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold mb-3">
+                    🎄 Private Draw Envelope
                 </span>
-                <h2 class="text-2xl font-extrabold text-slate-900 mb-2"><span id="link-hello-prefix">Hello,</span> <span id="link-part-name" class="text-indigo-600">Participant</span>!</h2>
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-2"><span id="link-hello-prefix">Hello,</span> <span id="link-part-name" class="text-rose-600">Participant</span>!</h2>
                 <p id="link-desc-text" class="text-sm text-slate-500 mb-6 leading-relaxed">
                     To verify your identity, enter your email address below. We will send you a 4-digit verification code to unlock your result.
                 </p>
@@ -421,9 +634,9 @@
                 <div id="link-email-step" class="space-y-4 text-left mb-4">
                     <div>
                         <label id="link-email-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email Address *</label>
-                        <input type="email" id="link-verify-email-input" onkeydown="if(event.key==='Enter') requestSecretLinkOtp()" placeholder="name@example.com" class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-base transition-all">
+                        <input type="email" id="link-verify-email-input" onkeydown="if(event.key==='Enter') requestSecretLinkOtp()" placeholder="name@example.com" class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base transition-all">
                     </div>
-                    <button type="button" id="link-send-otp-btn" onclick="requestSecretLinkOtp()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-700 hover:to-emerald-600 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                    <button type="button" id="link-send-otp-btn" onclick="requestSecretLinkOtp()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-emerald-600 hover:from-rose-700 hover:to-emerald-700 text-white font-extrabold text-base shadow-lg shadow-rose-500/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
                         <i class="fa-solid fa-paper-plane"></i>
                         <span id="link-reveal-btn-label">Send Verification Code</span>
                     </button>
@@ -431,36 +644,38 @@
 
                 <!-- Step 2: Enter 4-digit OTP -->
                 <div id="link-otp-step" class="hidden space-y-4 mb-4">
-                    <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
-                        <i class="fa-solid fa-envelope-circle-check text-indigo-600 mr-1"></i>
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                        <i class="fa-solid fa-envelope-circle-check text-emerald-600 mr-1"></i>
                         <span id="link-otp-sent-msg">We sent a 4-digit verification code to your email.</span>
                     </div>
                     <div>
                         <label id="link-otp-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Enter 4-Digit Code</label>
                         <input type="text" id="link-otp-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••"
                             onkeydown="if(event.key==='Enter') verifySecretLinkOtpAndReveal()"
-                            class="w-44 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            class="w-44 mx-auto block text-center text-2xl tracking-[0.5em] font-mono font-bold px-4 py-3 rounded-2xl border-2 border-rose-300 focus:border-rose-600 focus:ring-2 focus:ring-rose-200 outline-none">
                     </div>
                     <button type="button" onclick="verifySecretLinkOtpAndReveal()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        <i class="fa-solid fa-gift"></i>
                         <span id="link-verify-btn-label">Verify & Reveal Result</span>
                     </button>
                     <div class="flex items-center justify-between text-xs pt-1">
                         <button type="button" onclick="resetSecretLinkStep()" class="text-slate-500 hover:text-slate-800 font-medium cursor-pointer">
                             &larr; <span id="link-otp-back-label">Change Email</span>
                         </button>
-                        <button type="button" onclick="requestSecretLinkOtp()" class="text-indigo-600 hover:underline font-semibold cursor-pointer">
+                        <button type="button" onclick="requestSecretLinkOtp()" class="text-rose-600 hover:underline font-semibold cursor-pointer">
                             <span id="link-otp-resend-label">Resend Code</span>
                         </button>
                     </div>
                 </div>
 
                 <div id="link-revealed-box" class="hidden space-y-5">
-                    <div class="p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-emerald-50 border-2 border-indigo-200">
-                        <span id="link-your-cat-label" class="block text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">Your Result</span>
-                        <div id="link-category-result" class="text-2xl sm:text-3xl font-black text-slate-900"></div>
+                    <div class="p-6 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-emerald-50 border-2 border-amber-300 shadow-inner">
+                        <span id="link-your-cat-label" class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-2">🎁 Your Result</span>
+                        <div class="min-h-[3rem] flex items-center justify-center">
+                            <div id="link-category-result" class="text-2xl sm:text-3xl font-black text-slate-900"></div>
+                        </div>
                     </div>
-                    <button onclick="hideFromSecretLink()" class="w-full py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                    <button onclick="hideFromSecretLink()" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-rose-700 to-emerald-700 hover:from-rose-800 hover:to-emerald-800 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-eye-slash"></i>
                         <span id="link-hide-btn-label">Hide Again</span>
                     </button>
@@ -468,10 +683,24 @@
             </div>
 
             <!-- Sub-view 2: Kiosk Self-Service -->
-            <div id="kiosk-self-service-card" class="bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-10">
+            <div id="kiosk-self-service-card" class="bg-white rounded-3xl shadow-xl border-2 border-emerald-200/80 p-6 sm:p-10 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 candy-cane-bar"></div>
                 <div class="text-center mb-8">
-                    <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-                        <i class="fa-solid fa-user-secret text-2xl"></i>
+                    <!-- Santa Claus Illustration -->
+                    <div class="w-24 h-24 mx-auto mb-3 santa-float">
+                        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow">
+                            <path d="M28 52 C28 24, 72 14, 92 36 C82 36, 76 42, 78 52 Z" fill="#dc2626"/>
+                            <circle cx="94" cy="38" r="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <circle cx="60" cy="64" r="24" fill="#fed7aa"/>
+                            <rect x="30" y="45" width="60" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <circle cx="51" cy="61" r="2.7" fill="#1e293b"/>
+                            <circle cx="69" cy="61" r="2.7" fill="#1e293b"/>
+                            <circle cx="44" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                            <circle cx="76" cy="67" r="4" fill="#fda4af" opacity="0.7"/>
+                            <path d="M35 66 C32 92, 46 106, 60 106 C74 106, 88 92, 85 66 C78 74, 42 74, 35 66 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <path d="M44 73 C50 69, 58 72, 60 75 C62 72, 70 69, 76 73 C72 79, 63 78, 60 76 C57 78, 48 79, 44 73 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                            <circle cx="60" cy="67" r="4.5" fill="#ef4444"/>
+                        </svg>
                     </div>
                     <h2 id="kiosk-title" class="text-2xl font-extrabold text-slate-900">Private Participant Check</h2>
                     <p id="kiosk-desc" class="text-sm text-slate-500 mt-1.5">
@@ -496,8 +725,8 @@
                         </div>
                     </div>
 
-                    <button onclick="checkKioskParticipant()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-unlock-keyhole"></i>
+                    <button onclick="checkKioskParticipant()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-emerald-600 hover:from-rose-700 hover:to-emerald-700 text-white font-extrabold text-base shadow-lg shadow-rose-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-sleigh"></i>
                         <span id="kiosk-check-btn-label">Show My Result</span>
                     </button>
                 </div>
@@ -510,35 +739,77 @@
         </div>
 
         <!-- VIEW B: ADMIN VIEW -->
-        <div id="admin-view">
+        <div id="admin-view" class="relative z-20">
+
+            <!-- Festive Santa Banner -->
+            <div class="mb-6 rounded-2xl bg-gradient-to-r from-rose-700 via-red-600 to-emerald-700 text-white p-4 sm:px-6 sm:py-4 shadow-md border-2 border-amber-300/60 flex items-center justify-between gap-4 relative overflow-hidden">
+                <div class="flex items-center gap-3.5 sm:gap-4 relative z-10">
+                    <!-- Waving Santa SVG -->
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 santa-float bg-white/15 rounded-2xl p-1.5 backdrop-blur-xs border border-white/25">
+                        <svg viewBox="0 0 120 120" class="w-full h-full">
+                            <path d="M28 52 C28 24, 72 14, 92 36 C82 36, 76 42, 78 52 Z" fill="#fecaca"/>
+                            <circle cx="94" cy="38" r="8" fill="#ffffff"/>
+                            <circle cx="60" cy="64" r="24" fill="#fed7aa"/>
+                            <rect x="30" y="45" width="60" height="11" rx="5.5" fill="#ffffff"/>
+                            <circle cx="51" cy="61" r="2.7" fill="#1e293b"/>
+                            <circle cx="69" cy="61" r="2.7" fill="#1e293b"/>
+                            <circle cx="44" cy="67" r="4" fill="#fda4af" opacity="0.8"/>
+                            <circle cx="76" cy="67" r="4" fill="#fda4af" opacity="0.8"/>
+                            <path d="M35 66 C32 92, 46 106, 60 106 C74 106, 88 92, 85 66 C78 74, 42 74, 35 66 Z" fill="#ffffff"/>
+                            <path d="M44 73 C50 69, 58 72, 60 75 C62 72, 70 69, 76 73 C72 79, 63 78, 60 76 C57 78, 48 79, 44 73 Z" fill="#f8fafc"/>
+                            <circle cx="60" cy="67" r="4.5" fill="#ef4444"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/40 text-amber-200 text-[11px] font-bold mb-1">
+                            <span>🎄 Ho Ho Ho!</span>
+                            <span>•</span>
+                            <span id="festive-banner-tag">North Pole Draw Workshop</span>
+                        </div>
+                        <h2 id="festive-banner-title" class="text-sm sm:text-lg font-extrabold tracking-tight text-white">
+                            Welcome to Santa's Secret Draw!
+                        </h2>
+                        <p id="festive-banner-sub" class="text-xs text-rose-100/90 hidden sm:block">
+                            Set up your categories or Secret Santa gift exchange and keep every match under wraps until reveal time.
+                        </p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center gap-2.5 text-2xl shrink-0 select-none opacity-90">
+                    <span>🎁</span>
+                    <span>🦌</span>
+                    <span>⛄</span>
+                    <span>🎄</span>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
 
                 <!-- COLUMN 1: Categories OR Secret Santa Setup (5/12) -->
-                <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 to-transparent flex items-center justify-between">
+                <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border-2 border-rose-100/90 flex flex-col overflow-hidden">
+                    <div class="p-5 border-b border-rose-100 bg-gradient-to-r from-rose-50/80 via-amber-50/40 to-transparent flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                            <div id="cat-header-icon" class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
-                                <i class="fa-solid fa-layer-group"></i>
+                            <div id="cat-header-icon" class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                                <i class="fa-solid fa-sleigh"></i>
                             </div>
                             <div>
                                 <h2 id="cat-section-title" class="font-bold text-slate-900">1. Categories</h2>
                                 <p id="cat-section-subtitle" class="text-xs text-slate-500">Configure categories & draw mode</p>
                             </div>
                         </div>
-                        <span id="categories-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
+                        <span id="categories-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
                             0
                         </span>
                     </div>
 
                     <div class="p-5 flex-1 flex flex-col gap-4">
                         <!-- App Mode Switcher -->
-                        <div class="flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-50 to-rose-50 px-3.5 py-2.5 rounded-xl border border-indigo-200/70">
+                        <div class="flex items-center justify-between gap-2 bg-gradient-to-r from-rose-50 to-emerald-50 px-3.5 py-2.5 rounded-xl border border-rose-200/70">
                             <span id="app-mode-label" class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                                 <i class="fa-solid fa-gift text-rose-500"></i>
                                 <span>Mode</span>
                             </span>
                             <div class="inline-flex bg-white/90 p-1 rounded-lg border border-slate-200/80 shadow-2xs">
-                                <button type="button" id="app-mode-categories-btn" onclick="setAppMode('categories')" class="px-3 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white transition-all cursor-pointer">
+                                <button type="button" id="app-mode-categories-btn" onclick="setAppMode('categories')" class="px-3 py-1 rounded-md text-xs font-bold bg-emerald-700 text-white transition-all cursor-pointer">
                                     Categories
                                 </button>
                                 <button type="button" id="app-mode-santa-btn" onclick="setAppMode('santa')" class="px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer flex items-center gap-1">
@@ -552,11 +823,11 @@
                         <div id="category-mode-panel" class="flex-1 flex flex-col gap-4">
                             <div class="flex items-center justify-between gap-2 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/70">
                                 <span id="draw-mode-label" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-sliders text-indigo-600"></i>
+                                    <i class="fa-solid fa-sliders text-rose-600"></i>
                                     <span>Draw Mode</span>
                                 </span>
                                 <div class="inline-flex bg-slate-200/70 p-1 rounded-lg">
-                                    <button type="button" id="mode-1to1-btn" onclick="setDrawMode('1to1')" class="px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer">
+                                    <button type="button" id="mode-1to1-btn" onclick="setDrawMode('1to1')" class="px-3 py-1 rounded-md text-xs font-bold bg-white text-rose-700 shadow-2xs transition-all cursor-pointer">
                                         1-to-1
                                     </button>
                                     <button type="button" id="mode-multiple-btn" onclick="setDrawMode('multiple')" class="px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
@@ -567,20 +838,20 @@
 
                             <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
                                 <label id="auto-gen-label" class="block text-xs font-semibold text-slate-600 mb-2">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-500 mr-1"></i>
+                                    <i class="fa-solid fa-wand-magic-sparkles text-rose-500 mr-1"></i>
                                     <span>Quick generate by number:</span>
                                 </label>
                                 <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                                    <input type="text" id="auto-cat-prefix" value="Category" class="w-full sm:w-1/2 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none bg-white">
-                                    <input type="number" id="auto-cat-count" min="1" max="200" value="5" class="w-20 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none bg-white text-center font-semibold">
-                                    <button id="auto-gen-btn" onclick="generateAutoCategories()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors whitespace-nowrap shadow-sm cursor-pointer">
+                                    <input type="text" id="auto-cat-prefix" value="Category" class="w-full sm:w-1/2 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none bg-white">
+                                    <input type="number" id="auto-cat-count" min="1" max="200" value="5" class="w-20 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none bg-white text-center font-semibold">
+                                    <button id="auto-gen-btn" onclick="generateAutoCategories()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition-colors whitespace-nowrap shadow-sm cursor-pointer">
                                         Generate
                                     </button>
                                 </div>
                             </div>
 
                             <div class="flex gap-2">
-                                <input type="text" id="single-cat-input" onkeypress="if(event.key==='Enter') addSingleCategory()" placeholder="Category name (or comma-separated)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                <input type="text" id="single-cat-input" onkeypress="if(event.key==='Enter') addSingleCategory()" placeholder="Category name (or comma-separated)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all">
                                 <button onclick="addSingleCategory()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer">
                                     <i class="fa-solid fa-plus"></i>
                                     <span id="add-cat-btn-label">Add</span>
@@ -589,8 +860,8 @@
 
                             <div class="flex-1 min-h-[160px] max-h-[250px] overflow-y-auto border border-slate-100 rounded-xl p-2 bg-slate-50/50 space-y-1.5" id="categories-list"></div>
 
-                            <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 flex items-start gap-2.5">
-                                <i class="fa-solid fa-shield-halved text-indigo-600 mt-0.5 text-sm"></i>
+                            <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-100 flex items-start gap-2.5">
+                                <i class="fa-solid fa-holly-berry text-rose-600 mt-0.5 text-sm"></i>
                                 <div id="draw-mode-rule-text" class="text-xs text-slate-700 leading-relaxed">
                                     <strong>Strict 1-to-1 Draw:</strong> No category is repeated. The number of categories must be <strong>at least equal</strong> to the number of participants.
                                 </div>
@@ -625,9 +896,9 @@
                                     2. Celebration Details & Budget
                                 </label>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                    <input type="text" id="santa-group-name" oninput="updateSantaSettings()" placeholder="Group / Event name" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-indigo-500 outline-none bg-white">
-                                    <input type="date" id="santa-event-date" oninput="updateSantaSettings()" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-indigo-500 outline-none bg-white">
-                                    <input type="text" id="santa-budget" oninput="updateSantaSettings()" placeholder="Budget (e.g. 20€)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-indigo-500 outline-none bg-white">
+                                    <input type="text" id="santa-group-name" oninput="updateSantaSettings()" placeholder="Group / Event name" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-emerald-500 outline-none bg-white">
+                                    <input type="date" id="santa-event-date" oninput="updateSantaSettings()" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-emerald-500 outline-none bg-white">
+                                    <input type="text" id="santa-budget" oninput="updateSantaSettings()" placeholder="Budget (e.g. 20€)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-emerald-500 outline-none bg-white">
                                 </div>
                             </div>
 
@@ -660,10 +931,10 @@
                 </section>
 
                 <!-- COLUMN 2: Participants (7/12) -->
-                <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-emerald-50/70 to-transparent flex items-center justify-between">
+                <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border-2 border-emerald-100/90 flex flex-col overflow-hidden">
+                    <div class="p-5 border-b border-emerald-100 bg-gradient-to-r from-emerald-50/80 via-amber-50/30 to-transparent flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
                                 <i class="fa-solid fa-users"></i>
                             </div>
                             <div>
@@ -682,7 +953,7 @@
                                 <i class="fa-solid fa-user-plus mr-1 text-emerald-600"></i> <span id="tab-single-label">Single</span>
                             </button>
                             <button id="tab-bulk-btn" onclick="switchParticipantTab('bulk')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
-                                <i class="fa-solid fa-paste mr-1 text-indigo-600"></i> <span id="tab-bulk-label">Bulk Paste</span>
+                                <i class="fa-solid fa-paste mr-1 text-rose-600"></i> <span id="tab-bulk-label">Bulk Paste</span>
                             </button>
                         </div>
 
@@ -733,26 +1004,28 @@
                     </button>
                 </div>
 
-                <button id="draw-btn" onclick="startDraw()" class="group relative inline-flex items-center justify-center gap-3 px-8 py-4 text-base sm:text-lg font-extrabold text-white rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-500 hover:from-indigo-700 hover:to-emerald-600 shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/35 transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer">
-                    <i class="fa-solid fa-dice text-xl group-hover:rotate-180 transition-transform duration-500"></i>
+                <button id="draw-btn" onclick="startDraw()" class="group relative inline-flex items-center justify-center gap-3 px-8 py-4 text-base sm:text-lg font-extrabold text-white rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-emerald-600 hover:from-rose-700 hover:to-emerald-700 shadow-lg shadow-rose-500/25 hover:shadow-xl hover:shadow-rose-500/35 transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 border-2 border-amber-300/60 cursor-pointer">
+                    <span class="text-xl group-hover:scale-125 transition-transform duration-300">🎅</span>
                     <span id="draw-btn-text">Run Secret Draw</span>
+                    <i class="fa-solid fa-sleigh text-lg group-hover:translate-x-1 transition-transform duration-300"></i>
                 </button>
                 <p id="draw-status-msg" class="text-xs text-slate-500 mt-2.5 text-center"></p>
             </div>
 
             <!-- SHUFFLE ANIMATION -->
-            <div id="draw-animation-overlay" class="hidden my-8 bg-white rounded-3xl shadow-lg border border-indigo-100 p-8 text-center max-w-2xl mx-auto relative overflow-hidden">
-                <div class="absolute top-0 left-0 w-full h-1.5 bg-slate-100">
-                    <div id="draw-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-100" style="width: 0%"></div>
+            <div id="draw-animation-overlay" class="hidden my-8 bg-white rounded-3xl shadow-lg border-2 border-rose-200 p-8 text-center max-w-2xl mx-auto relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 candy-cane-bar"></div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-5">
+                    <div id="draw-progress-bar" class="h-full bg-gradient-to-r from-rose-600 to-emerald-500 transition-all duration-100" style="width: 0%"></div>
                 </div>
-                <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 animate-bounce">
-                    <i class="fa-solid fa-user-secret text-2xl"></i>
+                <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4 animate-bounce text-3xl">
+                    🎅
                 </div>
-                <h3 id="anim-title" class="text-xl font-extrabold text-slate-900 mb-2">Shuffling & Drawing...</h3>
+                <h3 id="anim-title" class="text-xl font-extrabold text-slate-900 mb-2">Santa is Shuffling the Hat...</h3>
                 <p id="anim-subtitle" class="text-sm text-slate-500 mb-6">Results stay hidden on screen for privacy</p>
 
-                <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-inner flex items-center justify-center gap-4 border border-slate-800">
-                    <i class="fa-solid fa-lock text-emerald-400 text-lg animate-pulse"></i>
+                <div class="bg-gradient-to-r from-red-950 via-slate-900 to-emerald-950 text-white rounded-2xl p-5 shadow-inner flex items-center justify-center gap-4 border border-amber-400/30">
+                    <i class="fa-solid fa-lock text-amber-400 text-lg animate-pulse"></i>
                     <span id="shuffle-status-text" class="font-mono text-sm sm:text-base text-slate-200">
                         Shuffling...
                     </span>
@@ -760,27 +1033,28 @@
             </div>
 
             <!-- SECTION 3: RESULTS (HIDDEN BY DEFAULT) -->
-            <section id="results-section" class="hidden bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden transition-all">
-                <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <section id="results-section" class="hidden bg-white rounded-2xl shadow-md border-2 border-amber-200/80 overflow-hidden transition-all">
+                <div class="h-1.5 w-full candy-cane-bar"></div>
+                <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-red-950 via-slate-900 to-emerald-950 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-user-secret text-lg"></i>
+                        <div class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center shrink-0 text-xl">
+                            🎅
                         </div>
                         <div>
                             <h2 class="text-lg sm:text-xl font-bold flex flex-wrap items-center gap-2">
                                 <span id="results-title">Draw Results (Privacy Mode)</span>
-                                <span id="results-timestamp" class="text-xs font-normal text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full"></span>
+                                <span id="results-timestamp" class="text-xs font-normal text-slate-200 bg-white/10 px-2.5 py-0.5 rounded-full"></span>
                             </h2>
                             <p id="unassigned-cats-info" class="text-xs text-slate-300 mt-0.5">Results are hidden so they cannot be seen on screen.</p>
                         </div>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <button id="copy-group-link-btn" onclick="copyGroupClaimLink()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 border border-rose-400/40 text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+                        <button id="copy-group-link-btn" onclick="copyGroupClaimLink()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/30 hover:bg-rose-500/40 text-rose-100 border border-rose-400/50 text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-share-nodes"></i>
                             <span id="copy-group-link-label">Group Claim Link</span>
                         </button>
-                        <button onclick="startBatchEmailJSSend()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-emerald-500 hover:from-indigo-600 hover:to-emerald-600 text-white text-xs sm:text-sm font-extrabold transition-all flex items-center gap-1.5 shadow-md shadow-emerald-950/30 cursor-pointer">
+                        <button onclick="startBatchEmailJSSend()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-emerald-600 hover:from-rose-700 hover:to-emerald-700 text-white text-xs sm:text-sm font-extrabold transition-all flex items-center gap-1.5 shadow-md border border-amber-300/40 cursor-pointer">
                             <i class="fa-solid fa-paper-plane"></i>
                             <span id="send-all-btn-label">Send Email to All</span>
                         </button>
@@ -832,10 +1106,10 @@
 
                 <div class="p-4 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
                     <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-shield-halved text-indigo-500"></i>
+                        <i class="fa-solid fa-shield-halved text-rose-500"></i>
                         <span id="results-footer-note">Each <strong>Secret Link</strong> opens a private page showing only that participant's result.</span>
                     </div>
-                    <button id="results-edit-tpl-link" onclick="openModal('email-template-modal')" class="text-indigo-600 hover:underline font-medium shrink-0 cursor-pointer">
+                    <button id="results-edit-tpl-link" onclick="openModal('email-template-modal')" class="text-emerald-700 hover:underline font-medium shrink-0 cursor-pointer">
                         Edit email message &rarr;
                     </button>
                 </div>
@@ -844,11 +1118,11 @@
 
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200/70 py-5 mt-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+    <!-- Festive Footer -->
+    <footer class="bg-white/90 border-t-2 border-rose-200/70 py-5 mt-12 relative z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <p id="footer-left">Data is stored locally in your browser (LocalStorage) for privacy.</p>
-            <p id="footer-right">Secret Category & Secret Santa Draw</p>
+            <p id="footer-right" class="font-semibold text-rose-700">🎅 Secret Category & Secret Santa Draw 🎄</p>
         </div>
     </footer>
 
@@ -864,12 +1138,12 @@
 
         const DEFAULT_EMAIL_TEMPLATES = {
             en: {
-                subject: 'Draw Result - Your Assigned Category',
-                body: 'Hello {name},\n\nThe draw is complete! Your assigned category is:\n\n👉 {category}\n\n(You can also view it anytime via your private link: {link})'
+                subject: '🎄 Draw Result - Your Assigned Category',
+                body: 'Ho ho ho {name},\n\nThe draw is complete! Your assigned category is:\n\n🎁 {category}\n\n(You can also view it anytime via your private link: {link})'
             },
             el: {
-                subject: 'Αποτέλεσμα Κλήρωσης - Η κατηγορία που σου έτυχε',
-                body: 'Γεια σου {name},\n\nΟλοκληρώθηκε η κλήρωση! Η κατηγορία που σου έτυχε είναι:\n\n👉 {category}\n\n(Μπορείς επίσης να τη δεις ανά πάσα στιγμή στον ιδιωτικό σου σύνδεσμο: {link})'
+                subject: '🎄 Αποτέλεσμα Κλήρωσης - Η κατηγορία που σου έτυχε',
+                body: 'Ho ho ho {name},\n\nΟλοκληρώθηκε η κλήρωση! Η κατηγορία που σου έτυχε είναι:\n\n🎁 {category}\n\n(Μπορείς επίσης να τη δεις ανά πάσα στιγμή στον ιδιωτικό σου σύνδεσμο: {link})'
             }
         };
 
@@ -920,6 +1194,7 @@
 
         // --- INITIALIZATION ---
         window.addEventListener('DOMContentLoaded', () => {
+            createSnowflakes();
             loadState();
             applyLanguageUI();
 
@@ -932,6 +1207,94 @@
         window.addEventListener('hashchange', () => {
             checkUrlForSecretLink();
         });
+
+        function createSnowflakes() {
+            const container = document.getElementById('snow-layer');
+            if (!container) return;
+            const glyphs = ['❄', '❅', '❆', '✦', '✨'];
+            const count = 28;
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                const left = (Math.random() * 100).toFixed(2);
+                const duration = (9 + Math.random() * 11).toFixed(2);
+                const delay = (-Math.random() * 14).toFixed(2);
+                const size = (10 + Math.random() * 13).toFixed(0);
+                const glyph = glyphs[i % glyphs.length];
+                html += `<span class="snowflake" style="left:${left}%;font-size:${size}px;animation-duration:${duration}s;animation-delay:${delay}s;">${glyph}</span>`;
+            }
+            container.innerHTML = html;
+        }
+
+        // Slow-roll slot animation that decelerates smoothly before landing on the winner
+        let activeRollTimeout = null;
+
+        function animateSlowRollReveal(targetEl, finalValue, candidatePool, onComplete) {
+            if (!targetEl) return;
+            if (activeRollTimeout) {
+                clearTimeout(activeRollTimeout);
+                activeRollTimeout = null;
+            }
+
+            const isEn = state.lang === 'en';
+            const fallbackPool = isEn
+                ? ['🎅 Santa Elf', '🦌 Rudolph', '⛄ Frosty', '🎁 Mystery Gift', '🎄 North Pole', '⭐ Starlight']
+                : ['🎅 Ξωτικό', '🦌 Ρούντολφ', '⛄ Χιονάνθρωπος', '🎁 Μυστικό Δώρο', '🎄 Βόρειος Πόλος', '⭐ Αστέρι'];
+
+            const cleanPool = Array.from(new Set(
+                (candidatePool || [])
+                    .map(item => String(item || '').trim())
+                    .filter(item => item && item !== finalValue)
+            ));
+            const pool = cleanPool.length > 0 ? cleanPool : fallbackPool;
+
+            // Decelerating intervals (ms): fast spin -> medium -> dramatic slow-roll -> final reveal
+            const delays = [
+                55, 60, 65, 75, 85, 95,
+                115, 135, 160, 195, 240, 300, 380, 480, 620
+            ];
+
+            let step = 0;
+            let lastShown = '';
+
+            targetEl.classList.remove('animate-winner-land');
+            targetEl.classList.add('text-rose-700');
+
+            function tick() {
+                if (step < delays.length) {
+                    let pick = pool[Math.floor(Math.random() * pool.length)];
+                    if (pool.length > 1 && pick === lastShown) {
+                        pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+                    }
+                    lastShown = pick;
+
+                    targetEl.classList.remove('animate-slot-tick');
+                    void targetEl.offsetWidth;
+                    targetEl.textContent = pick;
+                    targetEl.classList.add('animate-slot-tick');
+
+                    const wait = delays[step];
+                    step++;
+                    activeRollTimeout = setTimeout(tick, wait);
+                } else {
+                    activeRollTimeout = null;
+                    targetEl.classList.remove('animate-slot-tick', 'text-rose-700');
+                    targetEl.classList.add('text-slate-900', 'animate-winner-land');
+                    targetEl.textContent = finalValue;
+
+                    if (typeof confetti === 'function') {
+                        confetti({
+                            particleCount: 80,
+                            spread: 75,
+                            origin: { y: 0.62 },
+                            colors: ['#dc2626', '#16a34a', '#f59e0b', '#ffffff']
+                        });
+                    }
+                    if (typeof onComplete === 'function') onComplete();
+                }
+            }
+
+            tick();
+        }
 
         function initEmailJSClient() {
             if (typeof emailjs !== 'undefined') {
@@ -1005,12 +1368,12 @@
             const isSanta = state.appMode === 'santa';
             document.documentElement.lang = isEn ? 'en' : 'el';
             document.title = isSanta
-                ? (isEn ? 'Secret Santa Generator' : 'Κλήρωση Secret Santa')
-                : (isEn ? 'Secret Category Draw' : 'Μυστική Κλήρωση Κατηγοριών');
+                ? (isEn ? '🎅 Secret Santa Generator' : '🎅 Κλήρωση Secret Santa')
+                : (isEn ? '🎄 Secret Category Draw' : '🎄 Μυστική Κλήρωση Κατηγοριών');
 
             const enBtn = document.getElementById('lang-en-btn');
             const elBtn = document.getElementById('lang-el-btn');
-            const activeLangCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer';
+            const activeLangCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-rose-700 shadow-2xs transition-all cursor-pointer';
             const inactiveLangCls = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
             enBtn.className = isEn ? activeLangCls : inactiveLangCls;
             elBtn.className = !isEn ? activeLangCls : inactiveLangCls;
@@ -1022,13 +1385,21 @@
                 ? (isEn ? 'Draw names, set exclusions & gift budget' : 'Κλήρωση ονομάτων, εξαιρέσεις & όριο δώρου')
                 : (isEn ? '1-to-1 or multiple draw & private results' : '1-προς-1 ή πολλαπλή κλήρωση & μυστική προβολή');
 
+            document.getElementById('festive-banner-tag').textContent = isEn ? "Santa's North Pole Workshop" : 'Το Εργαστήρι του Άγιου Βασίλη';
+            document.getElementById('festive-banner-title').textContent = isSanta
+                ? (isEn ? "Ho Ho Ho! Welcome to Santa's Secret Gift Exchange!" : 'Ho Ho Ho! Καλώς ήρθατε στο Secret Santa του Άγιου Βασίλη!')
+                : (isEn ? "Ho Ho Ho! Welcome to Santa's Secret Category Draw!" : 'Ho Ho Ho! Μυστική Χριστουγεννιάτικη Κλήρωση!');
+            document.getElementById('festive-banner-sub').textContent = isEn
+                ? 'Every result stays wrapped like a Christmas present until each participant unlocks it privately.'
+                : 'Κάθε αποτέλεσμα μένει τυλιγμένο σαν χριστουγεννιάτικο δώρο μέχρι να το ανοίξει ο κάθε συμμετέχων!';
+
             document.getElementById('app-mode-label').innerHTML = `<i class="fa-solid fa-gift text-rose-500"></i><span>${isEn ? 'Mode' : 'Επιλογή'}</span>`;
             const catModeBtn = document.getElementById('app-mode-categories-btn');
             const santaModeBtn = document.getElementById('app-mode-santa-btn');
             catModeBtn.textContent = isEn ? 'Categories' : 'Κατηγορίες';
             santaModeBtn.innerHTML = `<i class="fa-solid fa-sleigh ${isSanta ? 'text-white' : 'text-rose-500'}"></i><span>Secret Santa</span>`;
             catModeBtn.className = !isSanta
-                ? 'px-3 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white transition-all cursor-pointer'
+                ? 'px-3 py-1 rounded-md text-xs font-bold bg-emerald-700 text-white transition-all cursor-pointer'
                 : 'px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
             santaModeBtn.className = isSanta
                 ? 'px-3 py-1 rounded-md text-xs font-bold bg-rose-600 text-white transition-all cursor-pointer flex items-center gap-1'
@@ -1068,17 +1439,17 @@
                 ? '<strong>Secret Santa Rules:</strong> Nobody draws themselves, exclusions are respected, and each person receives their match privately.'
                 : '<strong>Κανόνες Secret Santa:</strong> Κανείς δεν τραβάει τον εαυτό του, τηρούνται οι εξαιρέσεις και ο καθένας βλέπει μυστικά το ταίρι του.';
 
-            document.getElementById('draw-mode-label').innerHTML = `<i class="fa-solid fa-sliders text-indigo-600"></i><span>${isEn ? 'Draw Mode' : 'Τρόπος Κλήρωσης'}</span>`;
+            document.getElementById('draw-mode-label').innerHTML = `<i class="fa-solid fa-sliders text-rose-600"></i><span>${isEn ? 'Draw Mode' : 'Τρόπος Κλήρωσης'}</span>`;
             const btn1to1 = document.getElementById('mode-1to1-btn');
             const btnMult = document.getElementById('mode-multiple-btn');
             btn1to1.textContent = isEn ? '1-to-1' : '1-προς-1';
             btnMult.textContent = isEn ? 'Multiple' : 'Πολλαπλές';
-            const activeModeCls = 'px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-2xs transition-all cursor-pointer';
+            const activeModeCls = 'px-3 py-1 rounded-md text-xs font-bold bg-white text-rose-700 shadow-2xs transition-all cursor-pointer';
             const inactiveModeCls = 'px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
             btn1to1.className = state.drawMode === '1to1' ? activeModeCls : inactiveModeCls;
             btnMult.className = state.drawMode === 'multiple' ? activeModeCls : inactiveModeCls;
 
-            document.getElementById('auto-gen-label').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-indigo-500 mr-1"></i><span>${isEn ? 'Quick generate by number:' : 'Γρήγορη δημιουργία με αριθμό:'}</span>`;
+            document.getElementById('auto-gen-label').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-rose-500 mr-1"></i><span>${isEn ? 'Quick generate by number:' : 'Γρήγορη δημιουργία με αριθμό:'}</span>`;
             document.getElementById('auto-gen-btn').textContent = isEn ? 'Generate' : 'Δημιουργία';
             document.getElementById('single-cat-input').placeholder = isEn ? 'Category name (or comma-separated)...' : 'Όνομα κατηγορίας (ή πολλά με κόμμα)...';
             document.getElementById('add-cat-btn-label').textContent = isEn ? 'Add' : 'Προσθήκη';
@@ -1134,10 +1505,10 @@
                 : 'Το <strong>Μυστικό Link</strong> ανοίγει στον συμμετέχοντα σελίδα όπου βλέπει <em>αποκλειστικά</em> το δικό του αποτέλεσμα.';
             document.getElementById('results-edit-tpl-link').innerHTML = isEn ? 'Edit email message &rarr;' : 'Επεξεργασία κειμένου email &rarr;';
 
-            document.getElementById('link-badge-text').textContent = isEn ? 'Private Draw Envelope' : 'Ιδιωτικός Φάκελος Κλήρωσης';
+            document.getElementById('link-badge-text').textContent = isEn ? '🎄 Private Draw Envelope' : '🎄 Ιδιωτικός Φάκελος Κλήρωσης';
             document.getElementById('link-hello-prefix').textContent = isEn ? 'Hello,' : 'Γεια σου,';
             document.getElementById('link-desc-text').textContent = isEn
-                ? 'To verify your identity, enter your email address below. We will send a 4-digit code to unlock your result.'
+                ? 'To verify your identity, enter your email address below. Santa will send a 4-digit code to unlock your result.'
                 : 'Για επαλήθευση ταυτότητας, συμπλήρωσε το email σου. Θα σου στείλουμε έναν 4-ψήφιο κωδικό για να ξεκλειδώσει το αποτέλεσμα.';
             document.getElementById('link-email-label').textContent = isEn ? 'Your Email Address *' : 'Το Email σου *';
             document.getElementById('link-reveal-btn-label').textContent = isEn ? 'Send Verification Code' : 'Αποστολή Κωδικού Επαλήθευσης';
@@ -1146,8 +1517,8 @@
             document.getElementById('link-otp-back-label').textContent = isEn ? 'Change Email' : 'Αλλαγή Email';
             document.getElementById('link-otp-resend-label').textContent = isEn ? 'Resend Code' : 'Επαναποστολή Κωδικού';
             document.getElementById('link-your-cat-label').textContent = isSanta
-                ? (isEn ? 'You Are Secret Santa For' : 'Είσαι Secret Santa Για')
-                : (isEn ? 'Your Result' : 'Το Αποτέλεσμά Σου');
+                ? (isEn ? '🎁 You Are Secret Santa For' : '🎁 Είσαι Secret Santa Για')
+                : (isEn ? '🎁 Your Result' : '🎁 Το Αποτέλεσμά Σου');
             document.getElementById('link-hide-btn-label').textContent = isEn ? 'Hide Again' : 'Απόκρυψη Ξανά';
 
             document.getElementById('kiosk-title').textContent = isEn ? 'Private Participant Check' : 'Μυστική Προβολή Συμμετέχοντα';
@@ -1159,7 +1530,7 @@
             document.getElementById('kiosk-check-btn-label').textContent = isSanta
                 ? (isEn ? 'Reveal My Secret Santa Match' : 'Δες ποιον τράβηξες')
                 : (isEn ? 'Show My Result' : 'Δες το αποτέλεσμα σου');
-            document.getElementById('reveal-for-label').textContent = isEn ? 'Private Result For' : 'Αποκλειστικό Αποτέλεσμα Για';
+            document.getElementById('reveal-for-label').textContent = isEn ? '🎅 Ho Ho Ho! Private Result For' : '🎅 Ho Ho Ho! Αποτέλεσμα Για';
             document.getElementById('reveal-cat-caption').textContent = isSanta
                 ? (isEn ? 'You are Secret Santa for:' : 'Έγινες Secret Santa για:')
                 : (isEn ? 'Your assigned category is:' : 'Η κατηγορία που σου έτυχε είναι:');
@@ -1169,7 +1540,7 @@
             document.getElementById('reveal-lock-btn-label').textContent = isEn ? 'Close & Hide' : 'Κλείσιμο & Απόκρυψη';
             document.getElementById('kiosk-viewed-label').textContent = isEn ? 'Viewed so far:' : 'Έχουν δει το αποτέλεσμα τους:';
 
-            document.getElementById('group-claim-badge').textContent = isEn ? 'Secret Santa Group Link' : 'Κοινός Σύνδεσμος Secret Santa';
+            document.getElementById('group-claim-badge').textContent = isEn ? '🎅 Secret Santa Group Link' : '🎅 Κοινός Σύνδεσμος Secret Santa';
             document.getElementById('group-claim-desc').textContent = isEn
                 ? 'Select your name, enter your email address, and verify with the 4-digit code sent to your inbox!'
                 : 'Επίλεξε το όνομά σου, συμπλήρωσε το email σου και επιβεβαίωσε με τον 4-ψήφιο κωδικό που θα σταλεί στο email σου!';
@@ -1180,11 +1551,11 @@
             document.getElementById('group-verify-btn-label').textContent = isEn ? 'Verify & Reveal Match' : 'Επαλήθευση & Αποκάλυψη';
             document.getElementById('group-otp-back-label').textContent = isEn ? 'Change Email / Name' : 'Αλλαγή Email / Ονόματος';
             document.getElementById('group-otp-resend-label').textContent = isEn ? 'Resend Code' : 'Επαναποστολή Κωδικού';
-            document.getElementById('group-claim-for-label').textContent = isEn ? 'You Are Secret Santa For' : 'Έγινες Secret Santa Για';
+            document.getElementById('group-claim-for-label').textContent = isEn ? '🎁 You Are Secret Santa For' : '🎁 Έγινες Secret Santa Για';
             document.getElementById('group-claim-hide-label').textContent = isEn ? 'Hide & Lock' : 'Απόκρυψη & Κλείδωμα';
 
             document.getElementById('footer-left').textContent = isEn ? 'Data is stored locally in your browser (LocalStorage) for privacy.' : 'Τα δεδομένα αποθηκεύονται τοπικά στον browser σας (LocalStorage).';
-            document.getElementById('footer-right').textContent = isSanta ? 'Secret Santa Generator' : 'Secret Category Draw';
+            document.getElementById('footer-right').textContent = isSanta ? '🎅 Secret Santa Generator 🎄' : '🎅 Secret Category & Secret Santa Draw 🎄';
 
             updateEmailJSBadge();
             updatePinUiBadge();
@@ -1639,11 +2010,11 @@
             const isEn = state.lang === 'en';
             initEmailJSClient();
             const subject = isEn
-                ? `Verification Code: ${code}`
-                : `Κωδικός Επαλήθευσης: ${code}`;
+                ? `🎅 Verification Code: ${code}`
+                : `🎅 Κωδικός Επαλήθευσης: ${code}`;
             const message = isEn
-                ? `Hello ${toName || toEmail},\n\nYour 4-digit verification code to view your secret draw result is:\n\n🔐 ${code}\n\nEnter this code on the verification screen to unlock your result.`
-                : `Γεια σου ${toName || toEmail},\n\nΟ 4-ψήφιος κωδικός επαλήθευσης για να δεις το αποτέλεσμα της κλήρωσης είναι:\n\n🔐 ${code}\n\nΠληκτρολόγησε αυτόν τον κωδικό στην οθόνη επαλήθευσης.`;
+                ? `Ho ho ho ${toName || toEmail},\n\nYour 4-digit verification code to view your secret draw result is:\n\n🔐 ${code}\n\nEnter this code on the verification screen to unlock your result.`
+                : `Ho ho ho ${toName || toEmail},\n\nΟ 4-ψήφιος κωδικός επαλήθευσης για να δεις το αποτέλεσμα της κλήρωσης είναι:\n\n🔐 ${code}\n\nΠληκτρολόγησε αυτόν τον κωδικό στην οθόνη επαλήθευσης.`;
 
             await emailjs.send(LOCKED_EMAILJS_CONFIG.serviceId, LOCKED_EMAILJS_CONFIG.templateId, {
                 to_email: toEmail,
@@ -1722,12 +2093,12 @@
                 return;
             }
 
-            document.getElementById('link-category-result').textContent = payload.c;
+            const resultEl = document.getElementById('link-category-result');
             document.getElementById('link-otp-step').classList.add('hidden');
             document.getElementById('link-revealed-box').classList.remove('hidden');
-            if (typeof confetti === 'function') {
-                confetti({ particleCount: 55, spread: 60, origin: { y: 0.65 } });
-            }
+
+            const localNames = (state.participants || []).map(p => p.name || p.email).filter(Boolean);
+            animateSlowRollReveal(resultEl, payload.c, localNames);
         }
 
         function resetSecretLinkStep() {
@@ -1826,7 +2197,6 @@
                 saveState();
             }
 
-            document.getElementById('group-claim-match-text').textContent = entry.c;
             document.getElementById('group-otp-step').classList.add('hidden');
             document.getElementById('group-claim-result-box').classList.remove('hidden');
 
@@ -1834,9 +2204,9 @@
             noteEl.textContent = isEn ? `✓ Verified with ${email}` : `✓ Επαληθεύτηκε μέσω ${email}`;
             noteEl.classList.remove('hidden');
 
-            if (typeof confetti === 'function') {
-                confetti({ particleCount: 65, spread: 65, origin: { y: 0.65 } });
-            }
+            const groupPool = (uiState.groupClaimPayload?.m || []).map(item => item.n);
+            const matchEl = document.getElementById('group-claim-match-text');
+            animateSlowRollReveal(matchEl, entry.c, groupPool);
         }
 
         function resetGroupClaimCard() {
@@ -1884,8 +2254,8 @@
                     to_email: testEmail,
                     to_name: 'Test User',
                     category: 'Test Match #1',
-                    subject: 'Test Email - Secret Draw',
-                    message: 'This is a test confirmation message from Secret Category & Secret Santa Draw.',
+                    subject: '🎅 Test Email - Secret Draw',
+                    message: 'Ho ho ho! This is a test confirmation message from Secret Category & Secret Santa Draw.',
                     secret_link: getShareableBaseUrl()
                 });
                 showToast(isEn ? `Test email sent to ${testEmail}!` : `Το δοκιμαστικό email εστάλη στο ${testEmail}!`, 'success');
@@ -2012,7 +2382,7 @@
                 const statusEl = document.getElementById(`batch-status-${i}`);
                 const rowEl = document.getElementById(`batch-row-${i}`);
                 if (statusEl) {
-                    statusEl.className = 'shrink-0 font-semibold text-indigo-600';
+                    statusEl.className = 'shrink-0 font-semibold text-rose-600';
                     statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>${isEn ? 'Sending...' : 'Αποστέλλεται...'}`;
                 }
                 if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2051,7 +2421,14 @@
             } else if (failCount === 0) {
                 titleEl.textContent = isEn ? 'All Emails Sent!' : 'Όλα τα emails εστάλησαν!';
                 showToast(isEn ? `Successfully sent ${successCount} emails!` : `Εστάλησαν επιτυχώς ${successCount} emails!`, 'success');
-                if (typeof confetti === 'function') confetti({ particleCount: 65, spread: 65, origin: { y: 0.6 } });
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 70,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#dc2626', '#16a34a', '#f59e0b', '#ffffff']
+                    });
+                }
             } else {
                 titleEl.textContent = isEn ? 'Completed with Errors' : 'Ολοκληρώθηκε με σφάλματα';
                 showToast(isEn ? `Sent ${successCount}, failed ${failCount}.` : `Εστάλησαν ${successCount}, απέτυχαν ${failCount}.`, 'warning');
@@ -2196,9 +2573,9 @@
         }
 
         function setNavTabsActive(mode) {
-            const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer';
+            const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer';
             const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer';
-            const mobActive = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs flex items-center justify-center gap-1.5';
+            const mobActive = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-xs flex items-center justify-center gap-1.5';
             const mobInactive = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5';
 
             if (mode === 'admin') {
@@ -2255,17 +2632,22 @@
                 : res.participant.email;
 
             document.getElementById('reveal-participant-name').textContent = displayName;
-            document.getElementById('reveal-category-text').textContent = res.category;
+            const revealCatEl = document.getElementById('reveal-category-text');
 
             input.value = '';
             const modal = document.getElementById('reveal-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
-            if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 60, origin: { y: 0.65 } });
+            const kioskPool = state.results.map(r => r.category);
+            animateSlowRollReveal(revealCatEl, res.category, kioskPool);
         }
 
         function closeAndLockReveal() {
+            if (activeRollTimeout) {
+                clearTimeout(activeRollTimeout);
+                activeRollTimeout = null;
+            }
             uiState.activeRevealIndex = null;
             document.getElementById('reveal-category-text').textContent = '••••••••';
             closeModal('reveal-modal');
@@ -2448,7 +2830,7 @@
 
             itemEl.innerHTML = `
                 <input type="text" id="edit-cat-input-${index}" value="${escapeHTML(current)}"
-                    class="flex-1 px-2.5 py-1 text-sm rounded-lg border border-indigo-400 outline-none bg-white"
+                    class="flex-1 px-2.5 py-1 text-sm rounded-lg border border-rose-400 outline-none bg-white"
                     onkeydown="if(event.key==='Enter') saveEditedCategory(${index}); if(event.key==='Escape') renderCategories();">
                 <button onclick="saveEditedCategory(${index})" class="text-emerald-600 hover:text-emerald-700 p-1.5 cursor-pointer">
                     <i class="fa-solid fa-check"></i>
@@ -2497,15 +2879,15 @@
             }
 
             listEl.innerHTML = state.categories.map((cat, idx) => `
-                <div class="group flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200/70 hover:border-indigo-300 transition-all shadow-2xs">
+                <div class="group flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200/70 hover:border-rose-300 transition-all shadow-2xs">
                     <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="editCategory(${idx})">
-                        <span class="w-5 h-5 rounded-md bg-indigo-50 text-indigo-600 text-[11px] font-bold flex items-center justify-center shrink-0">
+                        <span class="w-5 h-5 rounded-md bg-rose-50 text-rose-600 text-[11px] font-bold flex items-center justify-center shrink-0">
                             ${idx + 1}
                         </span>
                         <span class="text-sm font-medium text-slate-700 truncate">${escapeHTML(cat)}</span>
                     </div>
                     <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100">
-                        <button onclick="editCategory(${idx})" class="text-slate-400 hover:text-indigo-600 p-1 rounded cursor-pointer">
+                        <button onclick="editCategory(${idx})" class="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer">
                             <i class="fa-solid fa-pen text-xs"></i>
                         </button>
                         <button onclick="removeCategory(${idx})" class="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer">
@@ -2810,14 +3192,15 @@
             resultsSection.classList.add('hidden');
             overlay.classList.remove('hidden');
             overlay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (progressBar) progressBar.style.width = '0%';
 
             const messages = state.appMode === 'santa'
                 ? (isEn
-                    ? ['Shuffling Secret Santa hat...', 'Checking exclusions...', 'Encrypting private matches...']
-                    : ['Ανακάτεμα Secret Santa...', 'Έλεγχος εξαιρέσεων...', 'Απόκρυψη αποτελεσμάτων...'])
+                    ? ['🎅 Shuffling Secret Santa hat...', '🦌 Checking exclusions...', '🎁 Wrapping private matches...']
+                    : ['🎅 Ανακάτεμα Secret Santa...', '🦌 Έλεγχος εξαιρέσεων...', '🎁 Τύλιγμα δώρων...'])
                 : (isEn
-                    ? ['Shuffling items...', 'Ensuring fair draw...', 'Hiding results on screen...']
-                    : ['Ανακάτεμα...', 'Διασφάλιση δίκαιης κλήρωσης...', 'Απόκρυψη αποτελεσμάτων...']);
+                    ? ['🎅 Shuffling items...', '🎄 Ensuring fair draw...', '🎁 Hiding results on screen...']
+                    : ['🎅 Ανακάτεμα...', '🎄 Διασφάλιση δίκαιης κλήρωσης...', '🎁 Απόκρυψη αποτελεσμάτων...']);
 
             const duration = 1400;
             const intervalTime = 75;
@@ -2826,9 +3209,9 @@
             const animInterval = setInterval(() => {
                 elapsed += intervalTime;
                 const progress = Math.min((elapsed / duration) * 100, 100);
-                progressBar.style.width = `${progress}%`;
+                if (progressBar) progressBar.style.width = `${progress}%`;
                 const msgIdx = Math.min(Math.floor((elapsed / duration) * messages.length), messages.length - 1);
-                shuffleStatusEl.textContent = messages[msgIdx];
+                if (shuffleStatusEl) shuffleStatusEl.textContent = messages[msgIdx];
 
                 if (elapsed >= duration) {
                     clearInterval(animInterval);
@@ -2869,8 +3252,15 @@
                 document.getElementById('draw-btn-text').textContent = isEn ? 'Draw Secret Santa Names' : 'Κλήρωση Secret Santa';
                 saveState();
                 renderResults();
-                if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 75, origin: { y: 0.6 } });
-                showToast(isEn ? 'Secret Santa draw complete! Matches are hidden on screen.' : 'Η κλήρωση Secret Santa ολοκληρώθηκε! Τα αποτελέσματα είναι κρυφά.', 'success');
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 85,
+                        spread: 75,
+                        origin: { y: 0.6 },
+                        colors: ['#dc2626', '#16a34a', '#f59e0b', '#ffffff']
+                    });
+                }
+                showToast(isEn ? '🎅 Secret Santa draw complete! Matches are hidden on screen.' : '🎅 Η κλήρωση Secret Santa ολοκληρώθηκε! Τα αποτελέσματα είναι κρυφά.', 'success');
                 document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
                 return;
             }
@@ -2906,8 +3296,15 @@
             saveState();
             renderResults();
 
-            if (typeof confetti === 'function') confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
-            showToast(isEn ? 'Secret draw complete! Results stay hidden on screen.' : 'Η μυστική κλήρωση ολοκληρώθηκε! Τα αποτελέσματα είναι κρυφά.', 'success');
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 80,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#dc2626', '#16a34a', '#f59e0b', '#ffffff']
+                });
+            }
+            showToast(isEn ? '🎅 Secret draw complete! Results stay hidden on screen.' : '🎅 Η μυστική κλήρωση ολοκληρώθηκε! Τα αποτελέσματα είναι κρυφά.', 'success');
             document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
@@ -2980,7 +3377,7 @@
                 const p = res.participant;
                 const hasEmail = Boolean(p.email && isValidEmail(p.email));
                 return `
-                    <tr class="hover:bg-slate-50/80 transition-colors ${res.sent || res.viewed ? 'bg-emerald-50/20' : ''}">
+                    <tr class="hover:bg-rose-50/30 transition-colors ${res.sent || res.viewed ? 'bg-emerald-50/20' : ''}">
                         <td class="py-3.5 px-4 sm:px-6 text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
                         <td class="py-3.5 px-4 sm:px-6">
                             ${p.name ? `<p class="font-bold text-slate-800 text-sm">${escapeHTML(p.name)}</p>` : ''}
@@ -2991,7 +3388,7 @@
                         </td>
                         <td class="py-3.5 px-4 sm:px-6">
                             ${uiState.adminRevealAll
-                                ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                                ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200/70">
                                      <i class="fa-solid fa-gift text-[11px] opacity-75"></i>
                                      ${escapeHTML(res.category)}
                                    </span>`
@@ -3010,7 +3407,7 @@
                                         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-500">${isEn ? 'Not sent' : 'Δεν εστάλη'}</span>`
                                 }
                                 ${res.viewed
-                                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-eye"></i> ${isEn ? 'Viewed' : 'Προβλήθηκε'}</span>`
+                                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-eye"></i> ${isEn ? 'Viewed' : 'Προβλήθηκε'}</span>`
                                     : ''
                                 }
                             </div>
@@ -3018,7 +3415,7 @@
                         <td class="py-3.5 px-4 sm:px-6 text-right">
                             <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
                                 <button onclick="copySecretLink(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all cursor-pointer">
-                                    <i class="fa-solid fa-link text-indigo-600"></i>
+                                    <i class="fa-solid fa-link text-rose-600"></i>
                                     <span class="hidden md:inline">Link</span>
                                 </button>
                                 ${hasEmail
